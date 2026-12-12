@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <title>Conturi | Gestiune Echipament</title>
+    <%- include('partials/head') %>
+</head>
+<body>
+<div class="app-layout flex-column flex-md-row">
+    <aside class="sidebar">
+        <div class="brand-title"><i class="bi bi-database"></i> Gestiune Echipament</div>
+        <a class="nav-link" href="/"><i class="bi bi-arrow-left"></i> Înapoi la tabele</a>
+        <a class="nav-link active" href="/conturi" aria-current="page"><i class="bi bi-person-plus"></i> Conturi</a>
+        <a class="nav-link" href="/rapoarte"><i class="bi bi-file-earmark-arrow-down"></i> Rapoarte</a>
+        <%- include('partials/sesiune') %>
+    </aside>
+    <main class="main-wrapper p-3">
+        <div class="main-canvas">
+            <div class="breadcrumb-top mb-1">TABEL: public.utilizatori</div>
+            <h1 class="h2 fw-bold mb-4">Conturi</h1>
+            <% if (eroare) { %><div class="alert alert-danger small" role="alert"><%= eroare %></div><% } %>
+            <% if (creat) { %><div class="alert alert-success small" role="status">Contul a fost creat.</div><% } %>
+            <% if (resetat) { %><div class="alert alert-success small" role="status">Parola nouă a fost salvată.</div><% } %>
+            <section class="table-box mt-0 p-3" aria-labelledby="titlu-cont-nou">
+                <h2 class="h6 fw-bold mb-3" id="titlu-cont-nou">Creează un cont</h2>
+                <form action="/conturi" method="POST" class="row g-3">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <div class="col-lg-6">
+                        <label for="email" class="form-label small">Email</label>
+                        <input class="form-control" name="email" id="email" type="email" maxlength="100"
+                            value="<%= email %>" autocomplete="off" required>
+                    </div>
+                    <div class="col-lg-6">
+                        <label for="parola" class="form-label small">Parolă inițială</label>
+                        <input class="form-control" name="parola" id="parola" type="password" minlength="12"
+                            maxlength="128" autocomplete="new-password" aria-describedby="descriere-parola" required>
+                        <div class="form-text" id="descriere-parola">Cel puțin 12 caractere.</div>
+                    </div>
+                    <div class="col-lg-6">
+                        <label for="rol" class="form-label small">Rol</label>
+                        <select name="rol" id="rol" class="form-select" required>
+                            <% for (const [valoare, eticheta] of Object.entries(roluri)) { %>
+                                <option value="<%= valoare %>" <%= rol === valoare ? 'selected' : '' %>><%= eticheta %></option>
+                            <% } %>
+                        </select>
+                    </div>
+                    <div class="col-lg-6" id="camp-jucator">
+                        <label for="jucator_id" class="form-label small">Jucător din lot</label>
+                        <select name="jucator_id" id="jucator_id" class="form-select" aria-describedby="descriere-jucator">
+                            <option value="">Alege jucătorul</option>
+                            <% for (const jucator of jucatori) { %>
+                                <option value="<%= jucator.id %>" <%= String(jucator.id) === jucatorId ? 'selected' : '' %>>
+                                    #<%= jucator.numar_tricou %> <%= jucator.nume %> <%= jucator.prenume %>
+                                </option>
+                            <% } %>
+                        </select>
+                        <div class="form-text" id="descriere-jucator">Pentru un jucător nou, adaugă-l mai întâi în lot.</div>
+                    </div>
+                    <div class="col-12"><button class="btn-black-pill" type="submit">Creează contul</button></div>
+                </form>
+            </section>
+            <section class="table-box table-responsive" aria-label="Conturi existente">
+                <table class="table">
+                    <thead><tr><th>Email</th><th>Rol</th><th>Jucător</th><th>Stare</th><th>Acțiuni</th></tr></thead>
+                    <tbody>
+                        <% for (const cont of conturi) { %>
+                            <tr>
+                                <td><%= cont.email %></td>
+                                <td><%= roluri[cont.rol] %></td>
+                                <td><%= cont.nume ? cont.nume + ' ' + cont.prenume : '–' %></td>
+                                <td><%= cont.activ ? 'Activ' : 'Neactivat' %></td>
+                                <td>
+                                    <% if (cont.rol === 'MAGAZIONER' || cont.rol === 'JUCATOR') { %>
+                                        <details>
+                                            <summary>Setează parola</summary>
+                                            <form action="/conturi/parola" method="POST" class="mt-2">
+                                                <input type="hidden" name="_csrf" value="<%= csrf %>">
+                                                <input type="hidden" name="email" value="<%= cont.email %>">
+                                                <label class="form-label small">
+                                                    Parolă nouă
+                                                    <input class="form-control" name="parola" type="password"
+                                                        minlength="12" maxlength="128" autocomplete="new-password" required>
+                                                </label>
+                                                <button class="btn-black-pill" type="submit">Salvează parola</button>
+                                            </form>
+                                        </details>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </main>
+</div>
+<script>
+    const rol = document.getElementById('rol');
+    const camp = document.getElementById('camp-jucator');
+    const jucator = document.getElementById('jucator_id');
+    function actualizeazaCampul() {
+        camp.hidden = rol.value !== 'JUCATOR';
+        jucator.disabled = camp.hidden;
+        jucator.required = !camp.hidden;
+    }
+    rol.addEventListener('change', actualizeazaCampul);
+    actualizeazaCampul();
+</script>
+</body>
+</html>

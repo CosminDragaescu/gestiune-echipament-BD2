@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <title>Rapoarte | Gestiune Echipament</title>
+    <%- include('partials/head') %>
+</head>
+<body>
+<div class="app-layout flex-column flex-md-row">
+    <aside class="sidebar">
+        <div class="brand-title"><i class="bi bi-database"></i> Gestiune Echipament</div>
+        <a class="nav-link" href="/"><i class="bi bi-arrow-left"></i> <%= utilizator.rol === 'JUCATOR' ? 'Profilul meu' : 'Înapoi la tabele' %></a>
+        <a class="nav-link active" href="/rapoarte" aria-current="page"><i class="bi bi-file-earmark-arrow-down"></i> Rapoarte</a>
+        <% if (esteAdmin) { %><a class="nav-link" href="/conturi"><i class="bi bi-person-plus"></i> Conturi</a><% } %>
+        <%- include('partials/sesiune') %>
+    </aside>
+    <main class="main-wrapper p-3">
+        <div class="main-canvas">
+            <div class="breadcrumb-top mb-1">EXPORT</div>
+            <h1 class="h2 fw-bold mb-2">Rapoarte</h1>
+            <p class="text-muted small mb-4">Descarcă datele în format CSV sau Excel. Fiecare raport conține datele la momentul descărcării.</p>
+            <div class="row g-3">
+                <% for (const r of rapoarte) { %>
+                    <div class="col-lg-6">
+                        <section class="metric-card h-100 d-flex flex-column" aria-labelledby="raport-<%= r.id %>">
+                            <h2 class="h5 fw-bold" id="raport-<%= r.id %>"><%= r.titlu %></h2>
+                            <p class="small text-muted"><%= r.descriere %></p>
+                            <p class="small mb-3"><span class="fw-semibold"><%= r.randuri %></span> <%= r.randuri === 1 ? 'rând' : 'rânduri' %></p>
+                            <div class="d-flex gap-2 mt-auto">
+                                <a class="btn-black-pill text-decoration-none" href="/rapoarte/<%= r.id %>/xlsx" download>
+                                    <i class="bi bi-file-earmark-excel"></i> Excel
+                                </a>
+                                <a class="btn-action text-decoration-none" href="/rapoarte/<%= r.id %>/csv" download>
+                                    <i class="bi bi-filetype-csv"></i> CSV
+                                </a>
+                            </div>
+                        </section>
+                    </div>
+                <% } %>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

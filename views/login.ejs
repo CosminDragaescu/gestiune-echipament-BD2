@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <title>Autentificare | Gestiune Echipament</title>
+    <%- include('partials/head') %>
+</head>
+<body>
+    <main class="d-flex align-items-center justify-content-center min-vh-100 p-3">
+        <div class="w-100" style="max-width: 430px;">
+            <div class="brand-title px-0 pb-3"><i class="bi bi-database"></i> Gestiune Echipament</div>
+            <section class="main-canvas" style="min-height: 0;">
+                <h1 class="h3 fw-bold mb-4">Autentificare</h1>
+                <% if (eroare) { %>
+                    <div class="alert alert-danger small" role="alert"><%= eroare %></div>
+                <% } %>
+                <form action="/login" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <div class="mb-3">
+                        <label class="form-label small" for="email">Email</label>
+                        <input class="form-control" id="email" name="email" type="email"
+                            value="<%= email %>" autocomplete="username" maxlength="100" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small" for="parola">Parolă</label>
+                        <input class="form-control" id="parola" name="parola" type="password"
+                            autocomplete="current-password" maxlength="128" required>
+                    </div>
+                    <button class="btn-black-pill w-100" type="submit">Intră în cont</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</body>
+</html>

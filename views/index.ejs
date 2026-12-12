@@ -5,187 +5,13 @@
     <title>Gestiune Echipament Fotbal</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
-    <style>
-        body {
-            background-color: #f5f5f4;
-            color: #171717;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            margin: 0;
-        }
-        .app-layout {
-            display: flex;
-            min-height: 100vh;
-        }
-        .sidebar {
-            width: 255px;
-            padding: 24px 16px;
-            display: flex;
-            flex-direction: column;
-            flex-shrink: 0;
-        }
-        .brand-title {
-            font-size: 1rem;
-            font-weight: 700;
-            color: #171717;
-            padding: 0 12px 24px 12px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .nav-group-label {
-            font-size: 0.68rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #a3a3a3;
-            padding: 16px 12px 6px 12px;
-        }
-        .sidebar .nav-link {
-            color: #525252;
-            font-size: 0.86rem;
-            font-weight: 500;
-            padding: 9px 12px;
-            border-radius: 8px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            border: none;
-            background: transparent;
-            width: 100%;
-            text-align: left;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-        }
-        .sidebar .nav-link:hover {
-            color: #171717;
-            background-color: #ebebea;
-        }
-        .sidebar .nav-link.active {
-            background-color: #ffffff;
-            color: #171717;
-            font-weight: 600;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-        }
-        .main-wrapper {
-            flex-grow: 1;
-            padding: 16px 20px 20px 0;
-        }
-        .main-canvas {
-            background: #ffffff;
-            border: 1px solid #e5e5e5;
-            border-radius: 16px;
-            min-height: calc(100vh - 36px);
-            padding: 32px 40px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.02);
-        }
-        .breadcrumb-top {
-            font-size: 0.75rem;
-            color: #737373;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-weight: 600;
-        }
-        .btn-black-pill {
-            background-color: #171717;
-            color: #ffffff;
-            border-radius: 50px;
-            padding: 8px 20px;
-            font-size: 0.85rem;
-            font-weight: 500;
-            border: none;
-        }
-        .btn-black-pill:hover {
-            background-color: #333333;
-            color: #ffffff;
-        }
-        .metric-card {
-            border: 1px solid #eaeaea;
-            border-radius: 12px;
-            padding: 20px 24px;
-            background: #ffffff;
-        }
-        .metric-title {
-            font-size: 0.74rem;
-            font-weight: 700;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            color: #525252;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-        .metric-value {
-            font-size: 1.85rem;
-            font-weight: 700;
-            color: #171717;
-            line-height: 1.1;
-            margin-bottom: 6px;
-        }
-        .metric-sub {
-            font-size: 0.78rem;
-            color: #a3a3a3;
-        }
-        .table-box {
-            border: 1px solid #eaeaea;
-            border-radius: 12px;
-            padding: 8px 20px;
-            margin-top: 24px;
-        }
-        .table { margin-bottom: 0; }
-        .table thead th {
-            border-bottom: 1px solid #eaeaea;
-            color: #737373;
-            font-size: 0.75rem;
-            font-weight: 500;
-            padding: 14px 12px;
-            background: transparent;
-        }
-        .table tbody td {
-            padding: 14px 12px;
-            border-bottom: 1px solid #f5f5f4;
-            font-size: 0.88rem;
-            color: #262626;
-            vertical-align: middle;
-        }
-        .table tbody tr:last-child td { border-bottom: none; }
-        .code-id {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 0.8rem;
-            color: #737373;
-        }
-        .status-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 3px 10px;
-            border-radius: 50px;
-            font-size: 0.76rem;
-            font-weight: 500;
-        }
-        .status-dot { width: 6px; height: 6px; border-radius: 50%; }
-        .st-green { background: #ecfdf5; color: #047857; }
-        .st-green .status-dot { background: #10b981; }
-        .st-amber { background: #fffbeb; color: #b45309; }
-        .st-amber .status-dot { background: #f59e0b; }
-        .st-blue { background: #eff6ff; color: #1d4ed8; }
-        .st-blue .status-dot { background: #3b82f6; }
-        .st-red { background: #fef2f2; color: #b91c1c; }
-        .st-red .status-dot { background: #ef4444; }
-
-        .btn-action {
-            color: #737373;
-            background: transparent;
-            border: 1px solid transparent;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 0.8rem;
-        }
-        .btn-action:hover { background: #f5f5f4; color: #171717; }
-    </style>
+    <%- include('partials/stiluri') %>
 </head>
 <body>
 
 <div class="app-layout">
 
-    <!-- SIDEBAR STANGA CU NUMELE TABELELOR -->
+
     <aside class="sidebar">
         <div class="brand-title">
             <i class="bi bi-database"></i> Gestiune Echipament
@@ -203,14 +29,20 @@
                 <i class="bi bi-file-earmark-text"></i> alocari_echipament
             </button>
 
+            <div class="nav-group-label">Export</div>
+            <a class="nav-link" href="/rapoarte"><i class="bi bi-file-earmark-arrow-down"></i> Rapoarte</a>
+
+            <% if (esteAdmin) { %>
             <div class="nav-group-label">Tabele Secundare</div>
             <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-altele">
                 <i class="bi bi-truck"></i> furnizori & categorii
             </button>
+            <a class="nav-link" href="/conturi"><i class="bi bi-person-plus"></i> Conturi</a>
+            <% } %>
         </div>
+        <%- include('partials/sesiune') %>
     </aside>
 
-    <!-- PANOUL ALB PRINCIPAL -->
     <main class="main-wrapper">
         <div class="main-canvas">
 
@@ -223,7 +55,7 @@
 
             <div class="tab-content">
 
-                <!-- ==================== TAB 1: jucatori ==================== -->
+                <!-- TAB 1: jucatori -->
                 <div class="tab-pane fade show active" id="tab-jucatori">
                     <div class="d-flex justify-content-between align-items-start mb-4">
                         <div>
@@ -231,7 +63,7 @@
                             <h2 class="fw-bold mb-1">Lot Jucători (jucatori)</h2>
                             <p class="text-muted small mb-0">Datele jucătorilor și mărimile lor pentru tricou și ghete.</p>
                         </div>
-                        <button class="btn-black-pill" data-bs-toggle="modal" data-bs-target="#addJucator">+ Adaugă în jucatori</button>
+                        <% if (esteAdmin) { %><button class="btn-black-pill" data-bs-toggle="modal" data-bs-target="#addJucator">+ Adaugă în jucatori</button><% } %>
                     </div>
 
                     <div class="row g-3">
@@ -267,7 +99,7 @@
                                     <th>pozitie</th>
                                     <th>marime_tricou</th>
                                     <th>marime_ghete</th>
-                                    <th class="text-end">Acțiuni CRUD</th>
+                                    <% if (esteAdmin) { %><th class="text-end">Acțiuni CRUD</th><% } %>
                                 </tr>
                             </thead>
                             <tbody>
@@ -282,17 +114,17 @@
                                     </td>
                                     <td><%= j.marime_tricou %></td>
                                     <td class="text-muted"><%= j.marime_ghete %> EU</td>
-                                    <td class="text-end">
+                                    <% if (esteAdmin) { %><td class="text-end">
                                         <button class="btn-action" data-bs-toggle="modal" data-bs-target="#editJucator<%= j.id %>">Editează</button>
-                                        <form action="/jucatori/sterge/<%= j.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi jucătorul?');">
+                                        <form action="/jucatori/sterge/<%= j.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi jucătorul?');"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                             <button class="btn-action text-danger">Șterge</button>
                                         </form>
-                                    </td>
+                                    </td><% } %>
                                 </tr>
 
-                                <div class="modal fade" id="editJucator<%= j.id %>" tabindex="-1">
+                                <% if (esteAdmin) { %><div class="modal fade" id="editJucator<%= j.id %>" tabindex="-1">
                                     <div class="modal-dialog">
-                                        <form action="/jucatori/editeaza/<%= j.id %>" method="POST" class="modal-content">
+                                        <form action="/jucatori/editeaza/<%= j.id %>" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                             <div class="modal-header"><h6 class="modal-title fw-bold">UPDATE jucatori (ID: <%= j.id %>)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                             <div class="modal-body row g-3">
                                                 <div class="col-6"><label class="form-label small">nume</label><input type="text" name="nume" class="form-control" value="<%= j.nume %>" required></div>
@@ -320,14 +152,14 @@
                                             <div class="modal-footer"><button type="submit" class="btn-black-pill">Salvează</button></div>
                                         </form>
                                     </div>
-                                </div>
+                                </div><% } %>
                                 <% }) %>
                             </tbody>
                         </table>
                     </div>
                 </div>
 
-                <!-- ==================== TAB 2: echipamente ==================== -->
+                <!-- TAB 2: echipamente -->
                 <div class="tab-pane fade" id="tab-echipamente">
                     <div class="d-flex justify-content-between align-items-start mb-4">
                         <div>
@@ -366,7 +198,7 @@
                                     </td>
                                     <td class="text-end">
                                         <button class="btn-action" data-bs-toggle="modal" data-bs-target="#editEchip<%= e.id %>">Editează</button>
-                                        <form action="/echipamente/sterge/<%= e.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi articolul?');">
+                                        <form action="/echipamente/sterge/<%= e.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi articolul?');"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                             <button class="btn-action text-danger">Șterge</button>
                                         </form>
                                     </td>
@@ -374,7 +206,7 @@
 
                                 <div class="modal fade" id="editEchip<%= e.id %>" tabindex="-1">
                                     <div class="modal-dialog">
-                                        <form action="/echipamente/editeaza/<%= e.id %>" method="POST" class="modal-content">
+                                        <form action="/echipamente/editeaza/<%= e.id %>" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                             <div class="modal-header"><h6 class="modal-title fw-bold">UPDATE echipamente (ID: <%= e.id %>)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                             <div class="modal-body row g-3">
                                                 <div class="col-8"><label class="form-label small">denumire</label><input type="text" name="denumire" class="form-control" value="<%= e.denumire %>" required></div>
@@ -393,7 +225,7 @@
                     </div>
                 </div>
 
-                <!-- ==================== TAB 3: alocari_echipament ==================== -->
+                <!-- TAB 3: alocari_echipament  -->
                 <div class="tab-pane fade" id="tab-alocari">
                     <div class="d-flex justify-content-between align-items-start mb-4">
                         <div>
@@ -426,7 +258,7 @@
                                     <td><%= new Date(a.data_alocarii).toLocaleDateString('ro-RO') %></td>
                                     <td class="text-end">
                                         <button class="btn-action" data-bs-toggle="modal" data-bs-target="#editAlocare<%= a.id %>">Editează</button>
-                                        <form action="/alocari/sterge/<%= a.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi alocarea?');">
+                                        <form action="/alocari/sterge/<%= a.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi alocarea?');"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                             <button class="btn-action text-danger">Șterge</button>
                                         </form>
                                     </td>
@@ -434,7 +266,7 @@
 
                                 <div class="modal fade" id="editAlocare<%= a.id %>" tabindex="-1">
                                     <div class="modal-dialog">
-                                        <form action="/alocari/editeaza/<%= a.id %>" method="POST" class="modal-content">
+                                        <form action="/alocari/editeaza/<%= a.id %>" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                             <div class="modal-header"><h6 class="modal-title fw-bold">UPDATE alocari_echipament (ID: <%= a.id %>)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                                             <div class="modal-body row g-3">
                                                 <div class="col-12">
@@ -468,7 +300,8 @@
                     </div>
                 </div>
 
-                <!-- ==================== TAB 4: furnizori & categorii_echipament ==================== -->
+                <% if (esteAdmin) { %>
+                <!-- TAB 4: furnizori si categorii_echipament -->
                 <div class="tab-pane fade" id="tab-altele">
                     <div class="mb-4">
                         <div class="breadcrumb-top mb-1">TABELE: public.furnizori & public.categorii_echipament</div>
@@ -480,7 +313,7 @@
                         <div class="col-md-7">
                             <div class="table-box mt-0 p-3">
                                 <h6 class="fw-bold mb-3 font-monospace">Tabel: furnizori</h6>
-                                <form action="/furnizori/adauga" method="POST" class="row g-2 mb-3">
+                                <form action="/furnizori/adauga" method="POST" class="row g-2 mb-3"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                     <div class="col-4"><input type="text" name="nume_firma" class="form-control form-control-sm" placeholder="nume_firma" required></div>
                                     <div class="col-3"><input type="text" name="telefon" class="form-control form-control-sm" placeholder="telefon" required></div>
                                     <div class="col-3"><input type="email" name="email" class="form-control form-control-sm" placeholder="email" required></div>
@@ -492,7 +325,7 @@
                                         <% furnizori.forEach(f => { %>
                                         <tr>
                                             <td class="fw-semibold"><%= f.nume_firma %></td><td><%= f.telefon %></td><td class="text-muted"><%= f.email %></td>
-                                            <td class="text-end"><form action="/furnizori/sterge/<%= f.id %>" method="POST" class="d-inline"><button class="btn-action text-danger">Șterge</button></form></td>
+                                            <td class="text-end"><form action="/furnizori/sterge/<%= f.id %>" method="POST" class="d-inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-action text-danger">Șterge</button></form></td>
                                         </tr>
                                         <% }) %>
                                     </tbody>
@@ -503,7 +336,7 @@
                         <div class="col-md-5">
                             <div class="table-box mt-0 p-3">
                                 <h6 class="fw-bold mb-3 font-monospace">Tabel: categorii_echipament</h6>
-                                <form action="/categorii/adauga" method="POST" class="row g-2 mb-3">
+                                <form action="/categorii/adauga" method="POST" class="row g-2 mb-3"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                     <div class="col-5"><input type="text" name="nume" class="form-control form-control-sm" placeholder="nume" required></div>
                                     <div class="col-4">
                                         <select name="tip" class="form-select form-select-sm">
@@ -518,7 +351,7 @@
                                         <% categorii.forEach(c => { %>
                                         <tr>
                                             <td class="fw-semibold"><%= c.nume %></td><td><span class="status-pill st-blue"><span class="status-dot"></span><%= c.tip %></span></td>
-                                            <td class="text-end"><form action="/categorii/sterge/<%= c.id %>" method="POST" class="d-inline"><button class="btn-action text-danger">Șterge</button></form></td>
+                                            <td class="text-end"><form action="/categorii/sterge/<%= c.id %>" method="POST" class="d-inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-action text-danger">Șterge</button></form></td>
                                         </tr>
                                         <% }) %>
                                     </tbody>
@@ -528,15 +361,17 @@
                     </div>
                 </div>
 
+                <% } %>
             </div>
         </div>
     </main>
 </div>
 
-<!-- MODALE ADAUGARE (CREATE) -->
+<!-- CREATE -->
+<% if (esteAdmin) { %>
 <div class="modal fade" id="addJucator" tabindex="-1">
     <div class="modal-dialog">
-        <form action="/jucatori/adauga" method="POST" class="modal-content">
+        <form action="/jucatori/adauga" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
             <div class="modal-header"><h6 class="modal-title fw-bold">INSERT INTO jucatori</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body row g-3">
                 <div class="col-6"><label class="form-label small">nume</label><input type="text" name="nume" class="form-control" required></div>
@@ -561,9 +396,10 @@
     </div>
 </div>
 
+<% } %>
 <div class="modal fade" id="addEchipament" tabindex="-1">
     <div class="modal-dialog">
-        <form action="/echipamente/adauga" method="POST" class="modal-content">
+        <form action="/echipamente/adauga" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
             <div class="modal-header"><h6 class="modal-title fw-bold">INSERT INTO echipamente</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body row g-3">
                 <div class="col-12"><label class="form-label small">denumire</label><input type="text" name="denumire" class="form-control" required></div>
@@ -586,7 +422,7 @@
 
 <div class="modal fade" id="addAlocare" tabindex="-1">
     <div class="modal-dialog">
-        <form action="/alocari/adauga" method="POST" class="modal-content">
+        <form action="/alocari/adauga" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
             <div class="modal-header"><h6 class="modal-title fw-bold">INSERT INTO alocari_echipament</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body row g-3">
                 <div class="col-12">

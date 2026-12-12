@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <title>Profilul meu | Gestiune Echipament</title>
+    <%- include('partials/head') %>
+</head>
+<body>
+<div class="app-layout flex-column flex-md-row">
+    <aside class="sidebar">
+        <div class="brand-title"><i class="bi bi-database"></i> Gestiune Echipament</div>
+        <a class="nav-link active" href="/" aria-current="page"><i class="bi bi-person"></i> Profilul meu</a>
+        <a class="nav-link" href="/rapoarte"><i class="bi bi-file-earmark-arrow-down"></i> Rapoarte</a>
+        <%- include('partials/sesiune') %>
+    </aside>
+    <main class="main-wrapper p-3">
+        <div class="main-canvas">
+            <h1 class="h2 fw-bold mb-4">Profilul meu</h1>
+            <% if (profil) { %>
+                <section class="metric-card" aria-labelledby="nume-jucator">
+                    <h2 class="h5 fw-bold" id="nume-jucator"><%= profil.nume %> <%= profil.prenume %></h2>
+                    <p class="text-muted small">#<%= profil.numar_tricou %> · <%= profil.pozitie %></p>
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-3">Mărime tricou</dt><dd class="col-sm-9"><%= profil.marime_tricou %></dd>
+                        <dt class="col-sm-3">Mărime ghete</dt><dd class="col-sm-9"><%= profil.marime_ghete %> EU</dd>
+                    </dl>
+                </section>
+                <h2 class="h5 fw-bold mt-4">Echipamentele mele</h2>
+                <% if (alocari.length) { %>
+                    <div class="table-box table-responsive mt-3">
+                        <table class="table">
+                            <thead><tr><th>Echipament</th><th>Mărime</th><th>Cantitate</th><th>Primit</th><th>Returnat</th></tr></thead>
+                            <tbody>
+                                <% for (const alocare of alocari) { %>
+                                    <tr>
+                                        <td><%= alocare.denumire %></td>
+                                        <td><%= alocare.marime %></td>
+                                        <td><%= alocare.cantitate %></td>
+                                        <td><%= alocare.data_alocarii.toLocaleDateString('ro-RO') %></td>
+                                        <td><%= alocare.data_returnarii ? alocare.data_returnarii.toLocaleDateString('ro-RO') : '–' %></td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                <% } else { %>
+                    <p class="small text-muted">Nu ai încă echipamente alocate.</p>
+                <% } %>
+            <% } else { %>
+                <p class="small text-muted">Contul tău trebuie asociat unui jucător din lot de către administrator.</p>
+            <% } %>
+        </div>
+    </main>
+</div>
+</body>
+</html>

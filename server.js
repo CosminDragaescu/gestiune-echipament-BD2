@@ -2,53 +2,90 @@ require('dotenv').config();
 const express = require('express');
 const { Pool } = require('pg');
 const fs = require('fs');
+const path = require('node:path');
+const readline = require('node:readline/promises');
+const { Writable } = require('node:stream');
+const { adaugaAutentificare, creeazaPrimulAdmin, reseteazaParolaAdmin } = require('./autentificare');
+const { adaugaRapoarte } = require('./rapoarte');
 
 const app = express();
 app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true }));
 
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false }
+    connectionTimeoutMillis: 10000,
+    // Etapa 4: implicit pg deschide maximum 10 conexiuni; load test-ul a arătat că ele limitau debitul.
+    max: Number(process.env.POOL_MAX) || 25
 });
 
 async function pornesteBazaDeDate() {
+    if (!process.env.DATABASE_URL) throw new Error('Completează DATABASE_URL în fișierul .env.');
+    const client = await pool.connect();
     try {
-        const schemaSql = fs.readFileSync('./init.sql', 'utf8');
-        await pool.query(schemaSql);
+        await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock(23002)');
+        const schemaSql = fs.readFileSync(path.join(__dirname, 'init.sql'), 'utf8');
+        await client.query(schemaSql);
 
-        const rezultat = await pool.query('SELECT COUNT(*) FROM roluri');
+        const rezultat = await client.query('SELECT COUNT(*) FROM roluri');
         if (parseInt(rezultat.rows[0].count) === 0) {
-            const fixturesSql = fs.readFileSync('./fixtures.sql', 'utf8');
-            await pool.query(fixturesSql);
+            const fixturesSql = fs.readFileSync(path.join(__dirname, 'fixtures.sql'), 'utf8');
+            await client.query(fixturesSql);
             console.log('Fixtures au fost introduse automat in baza de date!');
         }
+        await client.query('COMMIT');
     } catch (err) {
-        console.error('Eroare initializare DB:', err.message);
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
     }
 }
 
+adaugaAutentificare(app, pool);
+adaugaRapoarte(app, pool);
+
 app.get('/', async (req, res) => {
     try {
-        const jucatori = await pool.query('SELECT * FROM jucatori ORDER BY numar_tricou ASC');
-        const categorii = await pool.query('SELECT * FROM categorii_echipament ORDER BY id ASC');
-        const furnizori = await pool.query('SELECT * FROM furnizori ORDER BY id ASC');
-        
-        const echipamente = await pool.query(`
-            SELECT e.*, c.nume AS categorie_nume, f.nume_firma AS furnizor_nume
-            FROM echipamente e
-            JOIN categorii_echipament c ON e.categorie_id = c.id
-            JOIN furnizori f ON e.furnizor_id = f.id
-            ORDER BY e.id ASC
-        `);
-
-        const alocari = await pool.query(`
-            SELECT a.*, j.nume, j.prenume, j.numar_tricou, e.denumire, e.marime
-            FROM alocari_echipament a
-            JOIN jucatori j ON a.jucator_id = j.id
-            JOIN echipamente e ON a.echipament_id = e.id
-            ORDER BY a.id DESC
-        `);
+        if (res.locals.utilizator.rol === 'JUCATOR') {
+            const profil = await pool.query(`
+                SELECT nume, prenume, numar_tricou, pozitie, marime_tricou, marime_ghete
+                FROM jucatori WHERE utilizator_id = $1
+            `, [res.locals.utilizator.id]);
+            const alocari = await pool.query(`
+                SELECT e.denumire, e.marime, a.cantitate, a.data_alocarii, a.data_returnarii
+                FROM alocari_echipament a
+                JOIN jucatori j ON j.id = a.jucator_id
+                JOIN echipamente e ON e.id = a.echipament_id
+                WHERE j.utilizator_id = $1
+                ORDER BY a.data_alocarii DESC, a.id DESC
+            `, [res.locals.utilizator.id]);
+            return res.render('profil', { profil: profil.rows[0], alocari: alocari.rows });
+        }
+        // Etapa 4: interogările sunt independente, așa că le trimitem în paralel pe conexiuni din pool.
+        const [jucatori, categorii, furnizori, echipamente, alocari] = await Promise.all([
+            pool.query('SELECT * FROM jucatori ORDER BY numar_tricou ASC'),
+            pool.query('SELECT * FROM categorii_echipament ORDER BY id ASC'),
+            pool.query(res.locals.esteAdmin
+                ? 'SELECT * FROM furnizori ORDER BY id ASC'
+                : 'SELECT id, nume_firma FROM furnizori ORDER BY id ASC'),
+            pool.query(`
+                SELECT e.*, c.nume AS categorie_nume, f.nume_firma AS furnizor_nume
+                FROM echipamente e
+                JOIN categorii_echipament c ON e.categorie_id = c.id
+                JOIN furnizori f ON e.furnizor_id = f.id
+                ORDER BY e.id ASC
+            `),
+            pool.query(`
+                SELECT a.*, j.nume, j.prenume, j.numar_tricou, e.denumire, e.marime
+                FROM alocari_echipament a
+                JOIN jucatori j ON a.jucator_id = j.id
+                JOIN echipamente e ON a.echipament_id = e.id
+                ORDER BY a.id DESC
+            `)
+        ]);
 
         res.render('index', {
             jucatori: jucatori.rows,
@@ -56,10 +93,11 @@ app.get('/', async (req, res) => {
             alocari: alocari.rows,
             categorii: categorii.rows,
             furnizori: furnizori.rows,
-            eroare: req.query.eroare || null
+            eroare: typeof req.query.eroare === 'string' ? req.query.eroare : null
         });
     } catch (err) {
-        res.status(500).send('Eroare la citirea bazei de date: ' + err.message);
+        console.error('Eroare la citirea bazei de date:', err.code || err.name);
+        res.status(500).send('Nu s-au putut încărca datele.');
     }
 });
 
@@ -234,7 +272,64 @@ app.post('/categorii/sterge/:id', async (req, res) => {
     }
 });
 
-app.listen(3000, async () => {
+app.use((err, req, res, next) => {
+    console.error('Eroare aplicație:', err.code || err.name);
+    if (res.headersSent) return next(err);
+    res.status(500).send('Cererea nu a putut fi procesată.');
+});
+
+async function citesteParolaAdmin() {
+    if (!process.stdin.isTTY) throw new Error('Rulează comanda într-un terminal interactiv.');
+    const iesireAscunsa = new Writable({ write(_date, _codificare, gata) { gata(); } });
+    const terminal = readline.createInterface({ input: process.stdin, output: iesireAscunsa, terminal: true });
+    const anulare = new AbortController();
+    terminal.once('SIGINT', () => terminal.close());
+    terminal.once('close', () => anulare.abort());
+    try {
+        process.stdout.write('Parolă nouă (12–128 de caractere, introducere ascunsă): ');
+        const parola = await terminal.question('', { signal: anulare.signal });
+        process.stdout.write('\nConfirmă parola: ');
+        const confirmare = await terminal.question('', { signal: anulare.signal });
+        if (parola !== confirmare) throw new Error('Parolele introduse nu coincid.');
+        return parola;
+    } finally {
+        terminal.close();
+        process.stdout.write('\n');
+    }
+}
+
+async function porneste() {
+    if (process.argv.includes('--resetare-admin')) {
+        const parolaAleasa = process.argv.includes('--aleg-parola');
+        const parola = parolaAleasa ? await citesteParolaAdmin() : undefined;
+        await pornesteBazaDeDate();
+        const cont = await reseteazaParolaAdmin(pool, parola);
+        if (!cont) throw new Error('Contul admin@echipa.ro nu a fost găsit cu rolul ADMIN.');
+        console.log('Email administrator:', cont.email);
+        if (parolaAleasa) console.log('Parola aleasă a fost salvată.');
+        else console.log('Parola nouă:', cont.parola);
+        await pool.end();
+        return;
+    }
     await pornesteBazaDeDate();
-    console.log('Serverul ruleaza pe http://localhost:3000');
+    if (process.argv.includes('--initializare-admin')) {
+        const cont = await creeazaPrimulAdmin(pool);
+        if (cont) {
+            console.log('Email administrator:', cont.email);
+            console.log('Parola inițială:', cont.parola);
+        } else {
+            console.log('Contul admin@echipa.ro există deja. Dacă ai uitat parola, rulează npm run admin:reset.');
+        }
+        await pool.end();
+        return;
+    }
+
+    const port = process.env.PORT || 3000;
+    app.listen(port, () => console.log(`Serverul ruleaza pe http://localhost:${port}`));
+}
+
+porneste().catch(async err => {
+    console.error('Pornirea a eșuat:', err.code || err.message);
+    await pool.end();
+    process.exitCode = 1;
 });

@@ -47,3 +47,69 @@ Interfața web (realizată cu EJS și Bootstrap 5) este organizată sub forma un
 
 4. **Secțiunea `furnizori` & `categorii_echipament`:**
    - Conține două tabele alăturate cu formulare rapide pentru vizualizarea (`SELECT`), adăugarea (`INSERT`) și ștergerea (`DELETE`) furnizorilor și a categoriilor de echipament.
+## Autentificare (Etapa 3)
+
+Cu `DATABASE_URL` configurat în `.env`, rulează o singură dată `npm run admin:init` din folderul proiectului. Comanda activează contul `admin@echipa.ro` și afișează parola generată în terminal. Dacă acel cont este deja activ, comanda păstrează parola existentă.
+
+Pornește aplicația cu `npm start` și deschide [pagina de autentificare](http://localhost:3000/login). Accesul la datele aplicației cere o sesiune validă, iar serverul verifică rolul și la trimiterea formularelor.
+
+Dacă ai pierdut parola pentru `admin@echipa.ro`, rulează `npm run admin:reset`. Comanda afișează o parolă nouă și închide sesiunile existente ale contului.
+
+Pentru a alege parola administratorului, rulează `npm run admin:reset -- --aleg-parola` și introdu aceeași parolă de două ori în terminal. Parola trebuie să aibă între 12 și 128 de caractere.
+
+| Rol | Acces |
+| --- | --- |
+| Administrator | Toate tabelele și pagina **Conturi** pentru crearea conturilor. |
+| Magazioner | Consultă lotul și gestionează echipamentele și alocările. |
+| Jucător | Își vede propriul profil și propriile alocări de echipament. |
+
+Pentru un jucător nou, adaugă-l mai întâi în lot. Deschide apoi **Conturi**, alege rolul **Jucător**, selectează persoana din listă și stabilește emailul și parola inițială. Conturile demonstrative din fixtures pot fi activate din același formular.
+
+## Performanță: indecși și load test (Etapa 4)
+
+### Indecși
+PostgreSQL creează automat indecși doar pentru `PRIMARY KEY` și `UNIQUE`, nu și pentru cheile străine (`REFERENCES`). La sfârșitul fișierului `init.sql` am adăugat indecși pe coloanele folosite în `JOIN`-uri și filtre. Serverul îi creează la pornire:
+
+| Index | Pe ce interogare ajută |
+| --- | --- |
+| `alocari_jucator_data_idx` (`jucator_id, data_alocarii DESC`) | Pagina **Profilul meu**: alocările unui jucător, deja sortate după dată. |
+| `alocari_nereturnate_idx` (`jucator_id`, parțial `WHERE data_returnarii IS NULL`) | Raportul **Situație pe jucător**: echipament încă nereturnat. |
+| `alocari_echipament_idx` (`echipament_id`) | Verificarea `ON DELETE RESTRICT` la ștergerea unui echipament și `JOIN`-ul cu `echipamente`. |
+| `echipamente_categorie_idx`, `echipamente_furnizor_idx` | `JOIN`-urile inventarului și verificarea `ON DELETE RESTRICT` la ștergerea unei categorii sau a unui furnizor. |
+| `utilizatori_rol_idx`, `sesiuni_utilizator_idx` | Autentificarea (`JOIN` sesiune → utilizator → rol) și ștergerea sesiunilor unui cont. |
+
+Cu datele din fixtures (câteva rânduri), PostgreSQL citește oricum tot tabelul. Ca să se vadă efectul indecșilor, `npm run perf:indecsi` generează **300.000 de alocări** și 20.000 de echipamente în tabele **temporare**, care dispar la deconectare, deci datele aplicației nu sunt atinse. Scriptul măsoară cu `EXPLAIN ANALYZE` aceleași interogări fără indecși și apoi cu ei (mediana din 7 rulări):
+
+| Interogare | Fără index | Cu index | Mai rapid |
+| --- | --- | --- | --- |
+| Alocările unui jucător | 12,48 ms (Seq Scan) | 0,13 ms (Bitmap Index Scan) | **94x** |
+| Echipament nereturnat al unui jucător | 13,97 ms (Seq Scan) | 0,08 ms (index parțial) | **179x** |
+| Verificare `ON DELETE RESTRICT` pentru un echipament | 1,43 ms (Seq Scan) | 0,04 ms (Index Only Scan) | **38x** |
+| Echipamentele unei categorii | 0,94 ms (Seq Scan) | 0,19 ms (Bitmap Index Scan) | **5x** |
+
+### Load test
+`npm run perf:load` (cu aplicația pornită prin `npm start`) folosește [autocannon](https://github.com/mcollina/autocannon): 20 de conexiuni simultane timp de 10 secunde pe fiecare rută. Scriptul creează o sesiune temporară de administrator și o șterge la final. Durata și numărul de conexiuni se pot schimba cu variabilele `DURATA` și `CONEXIUNI`.
+
+Primul load test a arătat că panoul principal era limitat de numărul de conexiuni la baza de date, nu de interogări. `pg` deschide implicit cel mult 10 conexiuni, iar fiecare cerere face 6 interogări către Neon, cu circa 40 ms dus-întors fiecare. Am ridicat limita pool-ului la 25 (variabila `POOL_MAX`) și am trimis în paralel cele 5 interogări independente ale panoului (`Promise.all`):
+
+| Rută | Înainte (cereri/s · latență medie) | După (cereri/s · latență medie) | Erori |
+| --- | --- | --- | --- |
+| `/` (panoul principal, 6 interogări) | 42 · 464 ms | **81 · 246 ms** | 0 |
+| `/rapoarte/inventar/csv` | 133 · 149 ms | **273 · 73 ms** | 0 |
+| `/rapoarte/alocari/xlsx` | 103 · 188 ms | **129 · 154 ms** | 0 |
+
+Rezultatele depind de calculator și de distanța până la serverul Neon. Pagina `/login` nu folosește baza de date, așa că rezultatele ei variază doar cu cât de ocupat e procesorul.
+
+## Rapoarte (Etapa 5)
+Pagina **Rapoarte** (meniul din stânga) exportă datele în **Excel (.xlsx)**, generat cu biblioteca `exceljs`, și în **CSV**. Fiecare utilizator vede doar rapoartele permise rolului său, iar serverul verifică rolul și la descărcare:
+
+| Raport | Conținut | Roluri |
+| --- | --- | --- |
+| Inventar magazie | Articolele cu categoria, furnizorul, stocul (total / disponibil / alocat) și valoarea stocului. | Administrator, Magazioner |
+| Fișe de alocare | Toate alocările, cu jucătorul, cantitatea, valoarea și starea la returnare. | Administrator, Magazioner |
+| Situație pe jucător | Pentru fiecare jucător: numărul de alocări, bucățile și valoarea echipamentului nereturnat (`GROUP BY` + `SUM ... FILTER`). | Administrator, Magazioner |
+| Echipamentul meu | Echipamentul primit de jucătorul autentificat. | Jucător |
+
+- **Excel:** foaie cu titlu, data generării, antet fixat și filtre pe coloane. Prețurile au format numeric, iar datele format calendaristic.
+- **CSV:** codificare UTF-8 cu BOM, ca Excel să afișeze corect diacriticele. Celulele care încep cu `=`, `+`, `-` sau `@` primesc un apostrof în față, ca să nu fie interpretate drept formule (protecție la *CSV injection*).
+- **Adrese:** `/rapoarte/<raport>/xlsx` sau `/rapoarte/<raport>/csv`. Un raport al altui rol întoarce `403`, iar unul inexistent `404`.
