@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-    <title>Conturi | Gestiune Echipament</title>
+    <title>Conturi | SC Oțelul Galați</title>
     <%- include('partials/head') %>
 </head>
 <body>
 <div class="app-layout flex-column flex-md-row">
     <aside class="sidebar">
-        <div class="brand-title"><i class="bi bi-database"></i> Gestiune Echipament</div>
+        <%- include('partials/brand') %>
         <a class="nav-link" href="/"><i class="bi bi-arrow-left"></i> Înapoi la tabele</a>
         <a class="nav-link active" href="/conturi" aria-current="page"><i class="bi bi-person-plus"></i> Conturi</a>
         <a class="nav-link" href="/rapoarte"><i class="bi bi-file-earmark-arrow-down"></i> Rapoarte</a>
@@ -20,6 +20,7 @@
             <% if (eroare) { %><div class="alert alert-danger small" role="alert"><%= eroare %></div><% } %>
             <% if (creat) { %><div class="alert alert-success small" role="status">Contul a fost creat.</div><% } %>
             <% if (resetat) { %><div class="alert alert-success small" role="status">Parola nouă a fost salvată.</div><% } %>
+            <% if (sters) { %><div class="alert alert-success small" role="status">Contul a fost șters.</div><% } %>
             <section class="table-box mt-0 p-3" aria-labelledby="titlu-cont-nou">
                 <h2 class="h6 fw-bold mb-3" id="titlu-cont-nou">Creează un cont</h2>
                 <form action="/conturi" method="POST" class="row g-3">
@@ -31,9 +32,9 @@
                     </div>
                     <div class="col-lg-6">
                         <label for="parola" class="form-label small">Parolă inițială</label>
-                        <input class="form-control" name="parola" id="parola" type="password" minlength="12"
-                            maxlength="128" autocomplete="new-password" aria-describedby="descriere-parola" required>
-                        <div class="form-text" id="descriere-parola">Cel puțin 12 caractere.</div>
+                        <input class="form-control" name="parola" id="parola" type="password" minlength="6" maxlength="128" pattern=".*[^\p{L}\p{N}\s].*" title="Minimum 6 caractere, cel puțin unul special (de exemplu ! @ # $ % . _ -)"
+                            autocomplete="new-password" aria-describedby="descriere-parola" required>
+                        <div class="form-text" id="descriere-parola">Minimum 6 caractere, cel puțin unul special (! @ # $ % . _ -).</div>
                     </div>
                     <div class="col-lg-6">
                         <label for="rol" class="form-label small">Rol</label>
@@ -78,11 +79,23 @@
                                                 <label class="form-label small">
                                                     Parolă nouă
                                                     <input class="form-control" name="parola" type="password"
-                                                        minlength="12" maxlength="128" autocomplete="new-password" required>
+                                                        minlength="6" maxlength="128" pattern=".*[^\p{L}\p{N}\s].*" title="Minimum 6 caractere, cel puțin unul special (de exemplu ! @ # $ % . _ -)" autocomplete="new-password" required>
                                                 </label>
                                                 <button class="btn-black-pill" type="submit">Salvează parola</button>
                                             </form>
                                         </details>
+                                    <% } %>
+                                    <% if (cont.email !== utilizator.email) { %>
+                                        <% const mesaj = cont.nume
+                                            ? `Ștergi contul ${cont.email} și pe ${cont.nume} ${cont.prenume} din lot? Alocările lui se șterg, iar echipamentul nereturnat revine în magazie. Operația nu poate fi anulată.`
+                                            : `Ștergi contul ${cont.email}? Operația nu poate fi anulată.`; %>
+                                        <form action="/conturi/sterge" method="POST" class="mt-1" data-confirmare="<%= mesaj %>">
+                                            <input type="hidden" name="_csrf" value="<%= csrf %>">
+                                            <input type="hidden" name="email" value="<%= cont.email %>">
+                                            <button class="btn-action text-danger" type="submit">
+                                                <i class="bi bi-trash3"></i> <%= cont.nume ? 'Șterge contul și jucătorul' : 'Șterge contul' %>
+                                            </button>
+                                        </form>
                                     <% } %>
                                 </td>
                             </tr>
@@ -103,6 +116,8 @@
         jucator.required = !camp.hidden;
     }
     rol.addEventListener('change', actualizeazaCampul);
+    document.querySelectorAll('form[data-confirmare]').forEach(f =>
+        f.addEventListener('submit', e => { if (!confirm(f.dataset.confirmare)) e.preventDefault(); }));
     actualizeazaCampul();
 </script>
 </body>

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('node:path');
 const readline = require('node:readline/promises');
 const { Writable } = require('node:stream');
-const { adaugaAutentificare, creeazaPrimulAdmin, reseteazaParolaAdmin } = require('./autentificare');
+const { adaugaAutentificare, creeazaPrimulAdmin, reseteazaParolaAdmin, stergeJucator } = require('./autentificare');
 const { adaugaRapoarte } = require('./rapoarte');
 
 const app = express();
@@ -44,6 +44,8 @@ async function pornesteBazaDeDate() {
     }
 }
 
+// Fișierele statice (sigla) sunt publice: pagina de login le folosește înainte de autentificare.
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
 adaugaAutentificare(app, pool);
 adaugaRapoarte(app, pool);
 
@@ -132,11 +134,18 @@ app.post('/jucatori/editeaza/:id', async (req, res) => {
 });
 
 app.post('/jucatori/sterge/:id', async (req, res) => {
+    const client = await pool.connect();
     try {
-        await pool.query('DELETE FROM jucatori WHERE id = $1', [req.params.id]);
+        // Jucătorul pleacă de la echipă: dispare din lot împreună cu contul lui.
+        await client.query('BEGIN');
+        await stergeJucator(client, req.params.id);
+        await client.query('COMMIT');
         res.redirect('/');
     } catch (err) {
+        await client.query('ROLLBACK');
         res.redirect('/?eroare=' + encodeURIComponent('Nu se poate sterge jucatorul: ' + err.message));
+    } finally {
+        client.release();
     }
 });
 
@@ -183,53 +192,111 @@ app.post('/echipamente/sterge/:id', async (req, res) => {
 app.post('/alocari/adauga', async (req, res) => {
     const { jucator_id, echipament_id, cantitate } = req.body;
     try {
-        const updateStoc = await pool.query(
-            `UPDATE echipamente SET stoc_disponibil = stoc_disponibil - $1 
-             WHERE id = $2 AND stoc_disponibil >= $1 RETURNING id`,
-            [cantitate, echipament_id]
-        );
-        if (updateStoc.rowCount === 0) {
-            return res.redirect('/?eroare=' + encodeURIComponent('Stoc disponibil insuficient pentru acest echipament!'));
-        }
-        await pool.query(
-            `INSERT INTO alocari_echipament (jucator_id, echipament_id, cantitate, data_alocarii)
-             VALUES ($1, $2, $3, CURRENT_DATE)`,
-            [jucator_id, echipament_id, cantitate]
-        );
+        await inTranzactie(async client => {
+            const updateStoc = await client.query(
+                `UPDATE echipamente SET stoc_disponibil = stoc_disponibil - $1
+                 WHERE id = $2 AND stoc_disponibil >= $1 RETURNING id`,
+                [cantitate, echipament_id]
+            );
+            if (updateStoc.rowCount === 0) throw new EroareUtilizator('Stoc disponibil insuficient pentru acest echipament!');
+            await client.query(
+                `INSERT INTO alocari_echipament (jucator_id, echipament_id, cantitate, data_alocarii)
+                 VALUES ($1, $2, $3, CURRENT_DATE)`,
+                [jucator_id, echipament_id, cantitate]
+            );
+        });
         res.redirect('/');
     } catch (err) {
-        res.redirect('/?eroare=' + encodeURIComponent('Eroare la alocare: ' + err.message));
+        res.redirect(mesajEroare('Alocarea nu a putut fi salvată.', err));
+    }
+});
+
+// Rulează `lucru(client)` într-o tranzacție; orice eroare anulează tot.
+async function inTranzactie(lucru) {
+    const client = await pool.connect();
+    try {
+        await client.query('BEGIN');
+        const rezultat = await lucru(client);
+        await client.query('COMMIT');
+        return rezultat;
+    } catch (err) {
+        await client.query('ROLLBACK');
+        throw err;
+    } finally {
+        client.release();
+    }
+}
+
+class EroareUtilizator extends Error {}
+const mesajEroare = (prefix, err) => '/?eroare=' + encodeURIComponent(err instanceof EroareUtilizator ? err.message : prefix);
+const STARI_RETURNARE = ['Buna', 'Uzata', 'Deteriorata', 'Pierduta'];
+
+app.post('/alocari/editeaza/:id', async (req, res) => {
+    const jucatorId = Number(req.body.jucator_id);
+    const echipamentId = Number(req.body.echipament_id);
+    const cantitate = Number(req.body.cantitate);
+    try {
+        if (![jucatorId, echipamentId, cantitate].every(n => Number.isInteger(n) && n > 0)) {
+            throw new EroareUtilizator('Completează jucătorul, echipamentul și o cantitate pozitivă.');
+        }
+        await inTranzactie(async client => {
+            const { rows } = await client.query('SELECT * FROM alocari_echipament WHERE id = $1 FOR UPDATE', [req.params.id]);
+            const alocare = rows[0];
+            if (!alocare) throw new EroareUtilizator('Alocarea nu mai există.');
+            if (alocare.data_returnarii) throw new EroareUtilizator('Alocarea a fost deja returnată și nu mai poate fi modificată.');
+            // Echipamentul vechi revine în magazie, apoi se scade cel nou (poate fi același articol).
+            await client.query('UPDATE echipamente SET stoc_disponibil = stoc_disponibil + $1 WHERE id = $2',
+                [alocare.cantitate, alocare.echipament_id]);
+            const scazut = await client.query(`
+                UPDATE echipamente SET stoc_disponibil = stoc_disponibil - $1
+                WHERE id = $2 AND stoc_disponibil >= $1 RETURNING id`, [cantitate, echipamentId]);
+            if (!scazut.rowCount) throw new EroareUtilizator('Stoc disponibil insuficient pentru echipamentul ales.');
+            await client.query('UPDATE alocari_echipament SET jucator_id = $1, echipament_id = $2, cantitate = $3 WHERE id = $4',
+                [jucatorId, echipamentId, cantitate, req.params.id]);
+        });
+        res.redirect('/');
+    } catch (err) {
+        res.redirect(mesajEroare('Alocarea nu a putut fi modificată.', err));
     }
 });
 
 app.post('/alocari/returneaza/:id', async (req, res) => {
     const { stare_returnare } = req.body;
     try {
-        const alocare = await pool.query('SELECT * FROM alocari_echipament WHERE id = $1', [req.params.id]);
-        if (alocare.rows.length > 0 && !alocare.rows[0].data_returnarii) {
-            await pool.query(
+        if (!STARI_RETURNARE.includes(stare_returnare)) throw new EroareUtilizator('Alege starea echipamentului la returnare.');
+        await inTranzactie(async client => {
+            const { rows } = await client.query('SELECT * FROM alocari_echipament WHERE id = $1 FOR UPDATE', [req.params.id]);
+            const alocare = rows[0];
+            if (!alocare) throw new EroareUtilizator('Alocarea nu mai există.');
+            if (alocare.data_returnarii) throw new EroareUtilizator('Echipamentul a fost deja returnat.');
+            await client.query(
                 `UPDATE alocari_echipament SET data_returnarii = CURRENT_DATE, stare_returnare = $1 WHERE id = $2`,
-                [stare_returnare, req.params.id]
-            );
+                [stare_returnare, req.params.id]);
+            // Un echipament pierdut nu mai revine în magazie.
             if (stare_returnare !== 'Pierduta') {
-                await pool.query(
-                    `UPDATE echipamente SET stoc_disponibil = stoc_disponibil + $1 WHERE id = $2`,
-                    [alocare.rows[0].cantitate, alocare.rows[0].echipament_id]
-                );
+                await client.query('UPDATE echipamente SET stoc_disponibil = stoc_disponibil + $1 WHERE id = $2',
+                    [alocare.cantitate, alocare.echipament_id]);
             }
-        }
+        });
         res.redirect('/');
     } catch (err) {
-        res.redirect('/?eroare=' + encodeURIComponent('Eroare la returnare: ' + err.message));
+        res.redirect(mesajEroare('Echipamentul nu a putut fi returnat.', err));
     }
 });
 
 app.post('/alocari/sterge/:id', async (req, res) => {
     try {
-        await pool.query('DELETE FROM alocari_echipament WHERE id = $1', [req.params.id]);
+        await inTranzactie(async client => {
+            const { rows } = await client.query('DELETE FROM alocari_echipament WHERE id = $1 RETURNING *', [req.params.id]);
+            // O alocare ștearsă înainte de returnare nu trebuie să blocheze stocul.
+            if (rows[0] && !rows[0].data_returnarii) {
+                await client.query('UPDATE echipamente SET stoc_disponibil = stoc_disponibil + $1 WHERE id = $2',
+                    [rows[0].cantitate, rows[0].echipament_id]);
+            }
+        });
         res.redirect('/');
     } catch (err) {
-        res.redirect('/?eroare=' + encodeURIComponent('Eroare stergere alocare: ' + err.message));
+        res.redirect(mesajEroare('Alocarea nu a putut fi ștearsă.', err));
     }
 });
 
@@ -286,7 +353,7 @@ async function citesteParolaAdmin() {
     terminal.once('SIGINT', () => terminal.close());
     terminal.once('close', () => anulare.abort());
     try {
-        process.stdout.write('Parolă nouă (12–128 de caractere, introducere ascunsă): ');
+        process.stdout.write('Parolă nouă (minimum 6 caractere, cel puțin unul special; introducere ascunsă): ');
         const parola = await terminal.question('', { signal: anulare.signal });
         process.stdout.write('\nConfirmă parola: ');
         const confirmare = await terminal.question('', { signal: anulare.signal });

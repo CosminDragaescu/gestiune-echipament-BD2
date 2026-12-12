@@ -14,6 +14,11 @@ const optiuniCookie = {
 const roluri = { ADMIN: 'Administrator', MAGAZIONER: 'Magazioner', JUCATOR: 'Jucător' };
 const formatHash = /^scrypt-v1\$([a-f0-9]{32})\$([a-f0-9]{64})$/;
 const emailAdmin = 'admin@echipa.ro';
+// Regula parolei: minimum 6 caractere, dintre care cel puțin un caracter special (nu literă, cifră sau spațiu).
+const REGULA_PAROLA = 'Parola trebuie să aibă cel puțin 6 caractere, dintre care cel puțin un caracter special (de exemplu ! @ # $ % . _ -).';
+const caracterSpecial = /[^\p{L}\p{N}\s]/u;
+// Parolele generate automat primesc un caracter special garantat la final.
+const parolaGenerata = () => randomBytes(18).toString('base64url') + '!';
 
 function tokenNou() {
     return randomBytes(32).toString('hex');
@@ -54,7 +59,7 @@ async function verificaParola(parola, parolaSalvata) {
 }
 
 async function creeazaPrimulAdmin(pool) {
-    const parola = randomBytes(18).toString('base64url');
+    const parola = parolaGenerata();
     const hash = await hashParola(parola);
     const rezultat = await pool.query(`
         INSERT INTO utilizatori (email, parola, rol_id)
@@ -66,13 +71,13 @@ async function creeazaPrimulAdmin(pool) {
     return rezultat.rows[0] ? { email: rezultat.rows[0].email, parola } : null;
 }
 
-async function reseteazaParolaAdmin(pool, parola = randomBytes(18).toString('base64url')) {
+async function reseteazaParolaAdmin(pool, parola = parolaGenerata()) {
     const email = await schimbaParola(pool, emailAdmin, parola, ['ADMIN']);
     return email ? { email, parola } : null;
 }
 
 async function schimbaParola(pool, email, parola, roluriPermise) {
-    if (!parolaValida(parola)) throw new Error('Parola trebuie să aibă între 12 și 128 de caractere.');
+    if (!parolaValida(parola)) throw new Error(REGULA_PAROLA);
     const hash = await hashParola(parola);
     const client = await pool.connect();
     try {
@@ -95,8 +100,31 @@ async function schimbaParola(pool, email, parola, roluriPermise) {
     }
 }
 
+// Șterge un jucător din lot împreună cu contul lui de jucător (dacă are).
+// Echipamentul nereturnat revine întâi în magazie, apoi alocările se șterg prin ON DELETE CASCADE.
+// Trebuie apelată într-o tranzacție deschisă pe `client`.
+async function stergeJucator(client, jucatorId) {
+    const jucator = await client.query('SELECT utilizator_id FROM jucatori WHERE id = $1 FOR UPDATE', [jucatorId]);
+    if (!jucator.rows[0]) return false;
+    await client.query(`
+        UPDATE echipamente e SET stoc_disponibil = e.stoc_disponibil + n.bucati
+        FROM (SELECT echipament_id, SUM(cantitate) AS bucati FROM alocari_echipament
+              WHERE jucator_id = $1 AND data_returnarii IS NULL GROUP BY echipament_id) n
+        WHERE e.id = n.echipament_id
+    `, [jucatorId]);
+    await client.query('DELETE FROM jucatori WHERE id = $1', [jucatorId]);
+    const utilizatorId = jucator.rows[0].utilizator_id;
+    if (utilizatorId) {
+        await client.query(`
+            DELETE FROM utilizatori
+            WHERE id = $1 AND rol_id = (SELECT id FROM roluri WHERE nume = 'JUCATOR')
+        `, [utilizatorId]);
+    }
+    return true;
+}
+
 function parolaValida(parola) {
-    return typeof parola === 'string' && parola.length >= 12 && parola.length <= 128;
+    return typeof parola === 'string' && parola.length >= 6 && parola.length <= 128 && caracterSpecial.test(parola);
 }
 
 function adaugaAutentificare(app, pool) {
@@ -211,6 +239,52 @@ function adaugaAutentificare(app, pool) {
         res.redirect(303, '/login');
     });
 
+    // Orice utilizator autentificat (inclusiv jucătorii) își poate schimba propria parolă.
+    function afiseazaParola(res, status = 200, eroare = null, schimbat = false) {
+        return res.status(status).render('parola', { eroare, schimbat });
+    }
+
+    app.get('/cont/parola', (req, res) => afiseazaParola(res, 200, null, req.query.schimbat === '1'));
+
+    app.post('/cont/parola', async (req, res) => {
+        const { parola_actuala: actuala, parola_noua: noua, confirmare } = req.body;
+        if (typeof actuala !== 'string' || actuala.length < 1 || actuala.length > 128) {
+            return afiseazaParola(res, 400, 'Introdu parola actuală.');
+        }
+        if (!parolaValida(noua)) return afiseazaParola(res, 400, REGULA_PAROLA);
+        if (noua !== confirmare) return afiseazaParola(res, 400, 'Parola nouă și confirmarea nu coincid.');
+        if (noua === actuala) return afiseazaParola(res, 400, 'Parola nouă trebuie să fie diferită de cea actuală.');
+
+        const id = res.locals.utilizator.id;
+        const { rows } = await pool.query('SELECT parola FROM utilizatori WHERE id = $1', [id]);
+        const parolaSalvata = rows[0]?.parola;
+        if (!(await verificaParola(actuala, parolaSalvata))) {
+            return afiseazaParola(res, 401, 'Parola actuală nu este corectă.');
+        }
+        const hash = await hashParola(noua);
+        const client = await pool.connect();
+        try {
+            await client.query('BEGIN');
+            // Condiția pe parola veche oprește două schimbări simultane ale aceleiași parole.
+            const actualizat = await client.query('UPDATE utilizatori SET parola = $1 WHERE id = $2 AND parola = $3',
+                [hash, id, parolaSalvata]);
+            if (!actualizat.rowCount) {
+                await client.query('ROLLBACK');
+                return afiseazaParola(res, 409, 'Parola a fost schimbată între timp. Încearcă din nou.');
+            }
+            // Celelalte sesiuni ale contului (alte dispozitive) se închid; sesiunea curentă rămâne.
+            await client.query('DELETE FROM sesiuni WHERE utilizator_id = $1 AND token_hash <> $2',
+                [id, amprenta(req.tokenSesiune, 'sesiune')]);
+            await client.query('COMMIT');
+        } catch (err) {
+            await client.query('ROLLBACK');
+            throw err;
+        } finally {
+            client.release();
+        }
+        return res.redirect(303, '/cont/parola?schimbat=1');
+    });
+
     app.use(['/jucatori', '/furnizori', '/categorii', '/conturi'], (req, res, next) => {
         if (!res.locals.esteAdmin) return res.status(403).send('Această secțiune este rezervată administratorului.');
         next();
@@ -223,7 +297,7 @@ function adaugaAutentificare(app, pool) {
         next();
     });
 
-    async function afiseazaConturi(res, { status = 200, eroare = null, email = '', rol = 'JUCATOR', jucatorId = '', creat = false, resetat = false } = {}) {
+    async function afiseazaConturi(res, { status = 200, eroare = null, email = '', rol = 'JUCATOR', jucatorId = '', creat = false, resetat = false, sters = false } = {}) {
         const conturi = await pool.query(`
             SELECT u.email, r.nume AS rol, j.nume, j.prenume,
                    left(u.parola, 12) <> 'parola_hash_' AS activ
@@ -238,18 +312,60 @@ function adaugaAutentificare(app, pool) {
             ORDER BY j.numar_tricou
         `);
         return res.status(status).render('conturi', {
-            conturi: conturi.rows, jucatori: jucatori.rows, roluri, eroare, email, rol, jucatorId, creat, resetat
+            conturi: conturi.rows, jucatori: jucatori.rows, roluri, eroare, email, rol, jucatorId, creat, resetat, sters
         });
     }
 
     app.get('/conturi', (req, res) => afiseazaConturi(res, {
-        creat: req.query.creat === '1', resetat: req.query.resetat === '1'
+        creat: req.query.creat === '1', resetat: req.query.resetat === '1', sters: req.query.sters === '1'
     }));
+
+    app.post('/conturi/sterge', async (req, res) => {
+        const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+        if (!emailValid(email)) return afiseazaConturi(res, { status: 400, eroare: 'Contul ales nu este valid.' });
+
+        const client = await pool.connect();
+        let eroare;
+        try {
+            await client.query('BEGIN');
+            const rezultat = await client.query(`
+                SELECT u.id, r.nume AS rol, j.id AS jucator_id
+                FROM utilizatori u JOIN roluri r ON r.id = u.rol_id
+                LEFT JOIN jucatori j ON j.utilizator_id = u.id
+                WHERE u.email = $1 FOR UPDATE OF u
+            `, [email]);
+            const cont = rezultat.rows[0];
+            if (!cont) {
+                eroare = 'Contul nu mai există.';
+            } else if (cont.id === res.locals.utilizator.id) {
+                eroare = 'Nu îți poți șterge propriul cont.';
+            } else if (cont.rol === 'ADMIN') {
+                const admini = await client.query(`
+                    SELECT COUNT(*)::int AS numar FROM utilizatori
+                    WHERE rol_id = (SELECT id FROM roluri WHERE nume = 'ADMIN')
+                `);
+                if (admini.rows[0].numar <= 1) eroare = 'Aplicația trebuie să păstreze cel puțin un administrator.';
+            }
+            if (!eroare) {
+                // Un jucător care pleacă de la echipă dispare și din lot, nu doar contul lui.
+                if (cont.rol === 'JUCATOR' && cont.jucator_id) await stergeJucator(client, cont.jucator_id);
+                else await client.query('DELETE FROM utilizatori WHERE id = $1', [cont.id]);
+            }
+            await client.query(eroare ? 'ROLLBACK' : 'COMMIT');
+        } catch (err) {
+            await client.query('ROLLBACK');
+            throw err;
+        } finally {
+            client.release();
+        }
+        if (eroare) return afiseazaConturi(res, { status: 409, eroare });
+        return res.redirect(303, '/conturi?sters=1');
+    });
 
     app.post('/conturi/parola', async (req, res) => {
         const { email, parola } = req.body;
         if (!emailValid(email) || !parolaValida(parola)) {
-            return afiseazaConturi(res, { status: 400, eroare: 'Verifică adresa și folosește o parolă de 12–128 de caractere.' });
+            return afiseazaConturi(res, { status: 400, eroare: 'Verifică adresa. ' + REGULA_PAROLA });
         }
         const actualizat = await schimbaParola(pool, email, parola, ['MAGAZIONER', 'JUCATOR']);
         if (!actualizat) {
@@ -265,7 +381,7 @@ function adaugaAutentificare(app, pool) {
         if (!emailValid(email) || typeof rol !== 'string' || !Object.hasOwn(roluri, rol)
             || !parolaValida(parola)) {
             return afiseazaConturi(res, { ...dateFormular, status: 400,
-                eroare: 'Verifică emailul, rolul și parola. Parola trebuie să aibă între 12 și 128 de caractere.' });
+                eroare: 'Verifică emailul, rolul și parola. ' + REGULA_PAROLA });
         }
         if (rol === 'JUCATOR' && (typeof jucatorId !== 'string' || !/^[1-9]\d{0,9}$/.test(jucatorId)
             || Number(jucatorId) > 2147483647)) {
@@ -318,4 +434,4 @@ function adaugaAutentificare(app, pool) {
     });
 }
 
-module.exports = { adaugaAutentificare, creeazaPrimulAdmin, reseteazaParolaAdmin };
+module.exports = { adaugaAutentificare, creeazaPrimulAdmin, reseteazaParolaAdmin, stergeJucator };

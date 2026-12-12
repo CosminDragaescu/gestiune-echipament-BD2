@@ -1,44 +1,103 @@
     <style>
+        /* Paleta SC Oțelul Galați: roșu și albastru din sigla, negru ca pe ascotelul.ro */
+        :root {
+            --rosu: #ec0928;
+            --rosu-inchis: #c10620;
+            --albastru: #0b4ea2;
+            --albastru-deschis: #e8f0fb;
+            --negru: #111214;
+            --negru-2: #1c1d21;
+            --gri-text: #6b6f76;
+            --fundal: #f3f4f6;
+            --bordura: #e6e7ea;
+            --font-titlu: "Bebas Neue", "Arial Narrow", sans-serif;
+            --font-text: "Poppins", -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
         body {
-            background-color: #f5f5f4;
-            color: #171717;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--fundal);
+            color: var(--negru);
+            font-family: var(--font-text);
             margin: 0;
         }
+        h1, h2, .titlu-club {
+            font-family: var(--font-titlu);
+            font-weight: 400 !important;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+        h1 { font-size: 2.6rem; line-height: 1; }
+        h2 { font-size: 2.2rem; line-height: 1; }
         .app-layout {
             display: flex;
             min-height: 100vh;
         }
+
+        /* ---------- Bara laterală ---------- */
         .sidebar {
-            width: 255px;
-            padding: 24px 16px;
+            width: 260px;
+            padding: 0 14px 20px;
             display: flex;
             flex-direction: column;
             flex-shrink: 0;
+            background: var(--negru);
+            color: #fff;
+            position: relative;
+        }
+        .sidebar::before { /* dungile roșu-albastru din siglă */
+            content: "";
+            position: absolute;
+            inset: 0 0 auto 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--rosu) 0 50%, var(--albastru) 50% 100%);
+        }
+        @media (min-width: 768px) {
+            .sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
         }
         .brand-title {
-            font-size: 1rem;
-            font-weight: 700;
-            color: #171717;
-            padding: 0 12px 24px 12px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 12px;
+            padding: 26px 8px 22px;
+            color: #fff;
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 6px;
+        }
+        .brand-title:hover { color: #fff; }
+        .brand-logo {
+            width: 50px;
+            height: 50px;
+            flex-shrink: 0;
+            transition: transform 0.5s cubic-bezier(.3,1.6,.5,1);
+        }
+        .brand-title:hover .brand-logo { transform: rotate(-12deg) scale(1.06); }
+        .brand-nume {
+            font-family: var(--font-titlu);
+            font-size: 1.45rem;
+            line-height: 1;
+            letter-spacing: 0.03em;
+        }
+        .brand-sub {
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #8b8f97;
+            margin-top: 3px;
         }
         .nav-group-label {
-            font-size: 0.68rem;
-            font-weight: 700;
+            font-size: 0.66rem;
+            font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: #a3a3a3;
-            padding: 16px 12px 6px 12px;
+            letter-spacing: 0.12em;
+            color: #6b6f76;
+            padding: 18px 12px 6px;
         }
         .sidebar .nav-link {
-            color: #525252;
+            color: #c4c7cc;
             font-size: 0.86rem;
             font-weight: 500;
-            padding: 9px 12px;
-            border-radius: 8px;
+            padding: 10px 14px;
+            border-radius: 50px;
             display: flex;
             align-items: center;
             gap: 10px;
@@ -46,130 +105,281 @@
             background: transparent;
             width: 100%;
             text-align: left;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            transition: background-color 0.2s, color 0.2s, transform 0.2s;
         }
         .sidebar .nav-link:hover {
-            color: #171717;
-            background-color: #ebebea;
+            color: #fff;
+            background-color: rgba(255,255,255,0.07);
+            transform: translateX(3px);
         }
         .sidebar .nav-link.active {
-            background-color: #ffffff;
-            color: #171717;
+            background-color: var(--rosu);
+            color: #fff;
             font-weight: 600;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            box-shadow: 0 6px 18px rgba(236, 9, 40, 0.35);
         }
+        .sidebar .text-muted { color: #8b8f97 !important; }
+        .sidebar .small.fw-semibold { color: #fff; }
+
+        /* ---------- Conținut ---------- */
         .main-wrapper {
             flex-grow: 1;
-            padding: 16px 20px 20px 0;
+            padding: 18px 20px 20px;
+            min-width: 0;
         }
         .main-canvas {
-            background: #ffffff;
-            border: 1px solid #e5e5e5;
-            border-radius: 16px;
-            min-height: calc(100vh - 36px);
+            background: #fff;
+            border: 1px solid var(--bordura);
+            border-radius: 18px;
+            min-height: calc(100vh - 38px);
             padding: 32px 40px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.02);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
         }
         .breadcrumb-top {
-            font-size: 0.75rem;
-            color: #737373;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.7rem;
+            color: var(--rosu);
             font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
         }
         .btn-black-pill {
-            background-color: #171717;
-            color: #ffffff;
+            background-color: var(--rosu);
+            color: #fff;
             border-radius: 50px;
-            padding: 8px 20px;
+            padding: 9px 22px;
             font-size: 0.85rem;
-            font-weight: 500;
+            font-weight: 600;
             border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color 0.2s, transform 0.15s, box-shadow 0.2s;
         }
         .btn-black-pill:hover {
-            background-color: #333333;
-            color: #ffffff;
+            background-color: var(--rosu-inchis);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(236, 9, 40, 0.3);
         }
+        .btn-black-pill:active { transform: translateY(0); }
+
         .metric-card {
-            border: 1px solid #eaeaea;
-            border-radius: 12px;
+            border: 1px solid var(--bordura);
+            border-radius: 14px;
             padding: 20px 24px;
-            background: #ffffff;
+            background: #fff;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
         }
+        .metric-card::after {
+            content: "";
+            position: absolute;
+            left: 0; right: 0; bottom: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--rosu), var(--albastru));
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.35s ease;
+        }
+        .metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px rgba(17, 18, 20, 0.08);
+            border-color: transparent;
+        }
+        .metric-card:hover::after { transform: scaleX(1); }
         .metric-title {
-            font-size: 0.74rem;
-            font-weight: 700;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            color: #525252;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--gri-text);
             display: flex;
             align-items: center;
             gap: 8px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
+        .metric-title i { color: var(--rosu); }
         .metric-value {
-            font-size: 1.85rem;
-            font-weight: 700;
-            color: #171717;
-            line-height: 1.1;
-            margin-bottom: 6px;
+            font-family: var(--font-titlu);
+            font-size: 3rem;
+            color: var(--negru);
+            line-height: 1;
+            margin-bottom: 4px;
         }
         .metric-sub {
-            font-size: 0.78rem;
-            color: #a3a3a3;
+            font-size: 0.76rem;
+            color: #9a9ea5;
         }
+
+        /* ---------- Tabele ---------- */
         .table-box {
-            border: 1px solid #eaeaea;
-            border-radius: 12px;
+            border: 1px solid var(--bordura);
+            border-radius: 14px;
             padding: 8px 20px;
             margin-top: 24px;
+            overflow-x: auto;
         }
+        .table td, .table th { white-space: nowrap; }
         .table { margin-bottom: 0; }
         .table thead th {
-            border-bottom: 1px solid #eaeaea;
-            color: #737373;
-            font-size: 0.75rem;
-            font-weight: 500;
+            border-bottom: 1px solid var(--bordura);
+            color: var(--gri-text);
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
             padding: 14px 12px;
             background: transparent;
         }
         .table tbody td {
-            padding: 14px 12px;
-            border-bottom: 1px solid #f5f5f4;
-            font-size: 0.88rem;
-            color: #262626;
+            padding: 13px 12px;
+            border-bottom: 1px solid #f1f2f4;
+            font-size: 0.87rem;
+            color: #26282c;
             vertical-align: middle;
+            transition: background-color 0.15s;
         }
         .table tbody tr:last-child td { border-bottom: none; }
+        .table tbody tr:hover td { background-color: #fafbfc; }
+        .table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--rosu); }
         .code-id {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 0.8rem;
-            color: #737373;
+            font-size: 0.78rem;
+            color: var(--gri-text);
         }
+        .nr-tricou { /* numărul de pe tricou, ca pe spatele echipamentului */
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 42px;
+            height: 42px;
+            padding: 0 6px;
+            border-radius: 10px;
+            background: var(--negru);
+            color: #fff;
+            font-family: var(--font-titlu);
+            font-size: 1.45rem;
+            line-height: 1;
+            transition: background-color 0.2s, transform 0.2s;
+        }
+        tr:hover .nr-tricou { background: var(--rosu); transform: scale(1.06); }
         .status-pill {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 3px 10px;
+            padding: 3px 11px;
             border-radius: 50px;
-            font-size: 0.76rem;
+            font-size: 0.75rem;
             font-weight: 500;
         }
         .status-dot { width: 6px; height: 6px; border-radius: 50%; }
         .st-green { background: #ecfdf5; color: #047857; }
         .st-green .status-dot { background: #10b981; }
-        .st-amber { background: #fffbeb; color: #b45309; }
+        .st-amber { background: #fff7e6; color: #b45309; }
         .st-amber .status-dot { background: #f59e0b; }
-        .st-blue { background: #eff6ff; color: #1d4ed8; }
-        .st-blue .status-dot { background: #3b82f6; }
-        .st-red { background: #fef2f2; color: #b91c1c; }
-        .st-red .status-dot { background: #ef4444; }
+        .st-blue { background: var(--albastru-deschis); color: var(--albastru); }
+        .st-blue .status-dot { background: var(--albastru); }
+        .st-red { background: #fdecee; color: var(--rosu-inchis); }
+        .st-red .status-dot { background: var(--rosu); }
+
+        .bara-stoc {
+            height: 5px;
+            width: 110px;
+            background: #eef0f3;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        .bara-stoc > span {
+            display: block;
+            height: 100%;
+            border-radius: 5px;
+            background: linear-gradient(90deg, var(--albastru), #3b82f6);
+            transition: width 0.8s ease;
+        }
+        .bara-stoc.scazut > span { background: linear-gradient(90deg, var(--rosu), #ff5a6e); }
 
         .btn-action {
-            color: #737373;
+            color: var(--gri-text);
             background: transparent;
             border: 1px solid transparent;
-            padding: 4px 8px;
-            border-radius: 6px;
+            padding: 4px 10px;
+            border-radius: 50px;
             font-size: 0.8rem;
+            transition: background-color 0.15s, color 0.15s, border-color 0.15s;
         }
-        .btn-action:hover { background: #f5f5f4; color: #171717; }
+        .btn-action:hover { background: #f3f4f6; color: var(--negru); border-color: var(--bordura); }
+
+        /* ---------- Filtre interactive ---------- */
+        .bara-filtre {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-top: 24px;
+        }
+        .cautare {
+            position: relative;
+            flex: 1 1 220px;
+            max-width: 320px;
+        }
+        .cautare i {
+            position: absolute;
+            left: 14px; top: 50%;
+            transform: translateY(-50%);
+            color: #9a9ea5;
+        }
+        .cautare input {
+            border-radius: 50px;
+            padding: 8px 16px 8px 38px;
+            border: 1px solid var(--bordura);
+            font-size: 0.85rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .cautare input:focus { border-color: var(--albastru); box-shadow: 0 0 0 3px rgba(11,78,162,0.12); }
+        .chip {
+            border: 1px solid var(--bordura);
+            background: #fff;
+            color: #3c3f44;
+            border-radius: 50px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+        .chip .numar {
+            background: #f1f2f4;
+            border-radius: 50px;
+            padding: 0 7px;
+            font-size: 0.72rem;
+            transition: all 0.2s;
+        }
+        .chip:hover { border-color: var(--negru); }
+        .chip.activ { background: var(--negru); color: #fff; border-color: var(--negru); }
+        .chip.activ .numar { background: var(--rosu); color: #fff; }
+        .fara-rezultate { display: none; padding: 28px 0; text-align: center; color: #9a9ea5; font-size: 0.88rem; }
+        tr.ascuns { display: none; }
+
+        /* Animații la intrare */
+        .tab-pane.show .metric-card, .apare {
+            animation: urca 0.45s ease both;
+        }
+        .row > :nth-child(2) > .metric-card { animation-delay: 0.06s; }
+        .row > :nth-child(3) > .metric-card { animation-delay: 0.12s; }
+        @keyframes urca {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+        }
+
+        .modal-content { border-radius: 16px; border: none; }
+        .modal-title { font-family: var(--font-titlu); font-size: 1.6rem; letter-spacing: 0.02em; }
+        .form-control:focus, .form-select:focus { border-color: var(--albastru); box-shadow: 0 0 0 3px rgba(11,78,162,0.12); }
     </style>

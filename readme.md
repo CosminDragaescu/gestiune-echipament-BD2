@@ -2,6 +2,8 @@
 
 Aplicație web pentru gestionarea magaziei de echipamente a unui club de fotbal, conectată la o bază de date PostgreSQL (Neon DB).
 
+Aplicația este construită pentru **SC Oțelul Galați**. Lotul din `fixtures.sql` conține cei 29 de jucători publicați pe [lpf.ro](https://lpf.ro/cluburi/sc-otelul-galati/34) la 12.12.2026. Mărimile la tricou și ghete sunt inventate, pentru că nu sunt publice. Pentru 7 jucători lpf.ro nu listează poziția, așa că poziția lor este estimată și marcată în fișier. Pe o bază de date existentă, `npm run lot:otelul` înlocuiește jucătorii vechi cu acest lot: echipamentul nereturnat revine întâi în stoc, apoi se adaugă câteva alocări demonstrative. Designul (sigla, roșu-albastru-negru, fonturile Bebas Neue și Poppins) urmează site-ul [ascotelul.ro](https://ascotelul.ro/).
+
 ## Descrierea temei (Etapa 0)
 - În magazie intră echipamente de la diferiți furnizori, împărțite pe categorii și mărimi.
 - Fiecare jucător din lot are salvate în baza de date numărul de pe tricou, poziția și mărimile lui la haine și ghete.
@@ -42,8 +44,9 @@ Interfața web (realizată cu EJS și Bootstrap 5) este organizată sub forma un
 3. **Secțiunea `alocari_echipament`:**
    - **Read (`SELECT` cu `INNER JOIN`):** Afișează fișele de predare-primire, unind tabelele `alocari_echipament`, `jucatori` și `echipamente`.
    - **Create (`INSERT` + `UPDATE` stoc):** Când se alocă un echipament, serverul verifică dacă există stoc suficient (`stoc_disponibil >= cantitate`), scade automat bucățile din `echipamente` și inserează rândul în `alocari_echipament`.
-   - **Update (`UPDATE`):** Permite modificarea jucătorului, a echipamentului sau a cantității de pe o fișă.
-   - **Delete (`DELETE`):** Șterge o înregistrare din tabelul de alocări.
+   - **Update (`UPDATE`):** Permite modificarea jucătorului, a echipamentului sau a cantității de pe o fișă încă nereturnată. Într-o singură tranzacție, cantitatea veche revine în stoc și se scade cea nouă; dacă stocul nu ajunge, nu se modifică nimic.
+   - **Returnare (`UPDATE`):** Butonul `Returnează` completează data returnării și starea echipamentului (bună, uzată, deteriorată, pierdută). Echipamentul revine în stoc, mai puțin cel pierdut. Coloana `stare` arată dacă echipamentul e la jucător sau a fost returnat.
+   - **Delete (`DELETE`):** Șterge o înregistrare din tabelul de alocări. Dacă echipamentul nu fusese returnat, revine în stoc.
 
 4. **Secțiunea `furnizori` & `categorii_echipament`:**
    - Conține două tabele alăturate cu formulare rapide pentru vizualizarea (`SELECT`), adăugarea (`INSERT`) și ștergerea (`DELETE`) furnizorilor și a categoriilor de echipament.
@@ -55,15 +58,19 @@ Pornește aplicația cu `npm start` și deschide [pagina de autentificare](http:
 
 Dacă ai pierdut parola pentru `admin@echipa.ro`, rulează `npm run admin:reset`. Comanda afișează o parolă nouă și închide sesiunile existente ale contului.
 
-Pentru a alege parola administratorului, rulează `npm run admin:reset -- --aleg-parola` și introdu aceeași parolă de două ori în terminal. Parola trebuie să aibă între 12 și 128 de caractere.
+Pentru a alege parola administratorului, rulează `npm run admin:reset -- --aleg-parola` și introdu aceeași parolă de două ori în terminal. Parola trebuie să aibă cel puțin 6 caractere, dintre care cel puțin un caracter special (de exemplu `!`, `@`, `#`, `.`).
 
 | Rol | Acces |
 | --- | --- |
-| Administrator | Toate tabelele și pagina **Conturi** pentru crearea conturilor. |
+| Administrator | Toate tabelele și pagina **Conturi**, unde creează și șterge conturi. |
 | Magazioner | Consultă lotul și gestionează echipamentele și alocările. |
 | Jucător | Își vede propriul profil și propriile alocări de echipament. |
 
+Orice utilizator autentificat își poate schimba parola din **Schimbă parola** (sub adresa de email, în meniul din stânga). Trebuie să introducă parola actuală, iar celelalte sesiuni ale contului se închid. O parolă are cel puțin 6 caractere, dintre care cel puțin un caracter special (de exemplu `!`, `@`, `#`, `.`).
+
 Pentru un jucător nou, adaugă-l mai întâi în lot. Deschide apoi **Conturi**, alege rolul **Jucător**, selectează persoana din listă și stabilește emailul și parola inițială. Conturile demonstrative din fixtures pot fi activate din același formular.
+
+Când un jucător pleacă de la echipă, administratorul apasă **Șterge contul și jucătorul** în **Conturi**, sau **Șterge** în lotul de jucători. Ambele butoane fac același lucru, într-o singură tranzacție: echipamentul pe care jucătorul nu l-a returnat revine în magazie, apoi se șterg jucătorul, alocările lui, contul și sesiunile deschise. Conturile de magazioner și conturile fără jucător asociat se șterg singure. Un administrator nu își poate șterge propriul cont, iar aplicația păstrează mereu cel puțin un administrator.
 
 ## Performanță: indecși și load test (Etapa 4)
 

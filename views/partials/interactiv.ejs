@@ -1,0 +1,49 @@
+<script>
+// Numerele din cardurile de sus „urcă” de la 0 la valoarea reală.
+function animeazaNumere(radacina) {
+    const fara = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    radacina.querySelectorAll('[data-numar]').forEach(el => {
+        const tinta = Number(el.dataset.numar);
+        if (fara || !tinta) return;
+        const start = performance.now(), durata = 700;
+        (function pas(t) {
+            const p = Math.min(1, (t - start) / durata);
+            el.textContent = Math.round(tinta * (1 - Math.pow(1 - p, 3)));
+            if (p < 1) requestAnimationFrame(pas);
+        })(start);
+    });
+}
+animeazaNumere(document);
+document.querySelectorAll('[data-bs-toggle="pill"]').forEach(b =>
+    b.addEventListener('shown.bs.tab', () => animeazaNumere(document.querySelector(b.dataset.bsTarget))));
+
+// Căutare și filtre pe poziție, direct în pagină (fără cereri la server).
+document.querySelectorAll('[data-filtre-pentru]').forEach(bara => {
+    const tabel = document.getElementById(bara.dataset.filtrePentru);
+    const randuri = [...tabel.querySelectorAll('tbody > tr')];
+    const cautare = bara.querySelector('[data-cautare]');
+    const chipuri = [...bara.querySelectorAll('.chip')];
+    let pozitie = '';
+    const gol = document.createElement('div');
+    gol.className = 'fara-rezultate';
+    gol.textContent = 'Niciun rezultat pentru filtrul ales.';
+    tabel.after(gol);
+
+    function aplica() {
+        const text = cautare.value.trim().toLowerCase();
+        let vizibile = 0;
+        for (const r of randuri) {
+            const ok = (!pozitie || r.dataset.pozitie === pozitie) && (!text || (r.dataset.text || '').includes(text));
+            r.classList.toggle('ascuns', !ok);
+            if (ok) vizibile++;
+        }
+        gol.style.display = vizibile ? 'none' : 'block';
+    }
+    cautare.addEventListener('input', aplica);
+    chipuri.forEach(c => c.addEventListener('click', () => {
+        chipuri.forEach(x => x.classList.toggle('activ', x === c));
+        pozitie = c.dataset.pozitie;
+        aplica();
+    }));
+});
+</script>

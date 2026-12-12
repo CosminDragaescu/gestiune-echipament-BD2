@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-    <title>Rapoarte | Gestiune Echipament</title>
+    <title>Rapoarte | SC Oțelul Galați</title>
     <%- include('partials/head') %>
 </head>
 <body>
 <div class="app-layout flex-column flex-md-row">
     <aside class="sidebar">
-        <div class="brand-title"><i class="bi bi-database"></i> Gestiune Echipament</div>
+        <%- include('partials/brand') %>
         <a class="nav-link" href="/"><i class="bi bi-arrow-left"></i> <%= utilizator.rol === 'JUCATOR' ? 'Profilul meu' : 'Înapoi la tabele' %></a>
         <a class="nav-link active" href="/rapoarte" aria-current="page"><i class="bi bi-file-earmark-arrow-down"></i> Rapoarte</a>
         <% if (esteAdmin) { %><a class="nav-link" href="/conturi"><i class="bi bi-person-plus"></i> Conturi</a><% } %>

@@ -1,30 +1,36 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-    <title>Profilul meu | Gestiune Echipament</title>
+    <title>Profilul meu | SC Oțelul Galați</title>
     <%- include('partials/head') %>
 </head>
 <body>
 <div class="app-layout flex-column flex-md-row">
     <aside class="sidebar">
-        <div class="brand-title"><i class="bi bi-database"></i> Gestiune Echipament</div>
+        <%- include('partials/brand') %>
         <a class="nav-link active" href="/" aria-current="page"><i class="bi bi-person"></i> Profilul meu</a>
         <a class="nav-link" href="/rapoarte"><i class="bi bi-file-earmark-arrow-down"></i> Rapoarte</a>
         <%- include('partials/sesiune') %>
     </aside>
     <main class="main-wrapper p-3">
         <div class="main-canvas">
-            <h1 class="h2 fw-bold mb-4">Profilul meu</h1>
+            <div class="breadcrumb-top mb-1">Lotul SC Oțelul Galați</div>
+            <h1 class="mb-4">Profilul meu</h1>
             <% if (profil) { %>
                 <section class="metric-card" aria-labelledby="nume-jucator">
-                    <h2 class="h5 fw-bold" id="nume-jucator"><%= profil.nume %> <%= profil.prenume %></h2>
-                    <p class="text-muted small">#<%= profil.numar_tricou %> · <%= profil.pozitie %></p>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span class="nr-tricou" style="min-width:64px;height:64px;font-size:2.3rem;border-radius:14px"><%= profil.numar_tricou %></span>
+                        <div>
+                            <h2 class="mb-1" id="nume-jucator"><%= profil.nume %> <%= profil.prenume %></h2>
+                            <span class="status-pill st-blue"><span class="status-dot"></span> <%= profil.pozitie %> · SC Oțelul Galați</span>
+                        </div>
+                    </div>
                     <dl class="row small mb-0">
                         <dt class="col-sm-3">Mărime tricou</dt><dd class="col-sm-9"><%= profil.marime_tricou %></dd>
                         <dt class="col-sm-3">Mărime ghete</dt><dd class="col-sm-9"><%= profil.marime_ghete %> EU</dd>
                     </dl>
                 </section>
-                <h2 class="h5 fw-bold mt-4">Echipamentele mele</h2>
+                <h2 class="mt-4" style="font-size:1.6rem">Echipamentele mele</h2>
                 <% if (alocari.length) { %>
                     <div class="table-box table-responsive mt-3">
                         <table class="table">

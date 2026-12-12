@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <title>Schimbă parola | SC Oțelul Galați</title>
+    <%- include('partials/head') %>
+</head>
+<body>
+<div class="app-layout flex-column flex-md-row">
+    <aside class="sidebar">
+        <%- include('partials/brand') %>
+        <a class="nav-link" href="/"><i class="bi bi-arrow-left"></i> <%= utilizator.rol === 'JUCATOR' ? 'Profilul meu' : 'Înapoi la tabele' %></a>
+        <a class="nav-link" href="/rapoarte"><i class="bi bi-file-earmark-arrow-down"></i> Rapoarte</a>
+        <%- include('partials/sesiune') %>
+    </aside>
+    <main class="main-wrapper p-3">
+        <div class="main-canvas">
+            <div class="breadcrumb-top mb-1">Contul meu</div>
+            <h1 class="mb-4">Schimbă parola</h1>
+            <section class="metric-card" style="max-width: 480px;" aria-label="Schimbă parola">
+                <% if (eroare) { %><div class="alert alert-danger small" role="alert"><%= eroare %></div><% } %>
+                <% if (schimbat) { %><div class="alert alert-success small" role="status">Parola a fost schimbată. Ai fost deconectat de pe celelalte dispozitive.</div><% } %>
+                <form action="/cont/parola" method="POST">
+                    <input type="hidden" name="_csrf" value="<%= csrf %>">
+                    <input type="hidden" name="email" value="<%= utilizator.email %>" autocomplete="username">
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium" for="parola_actuala">Parola actuală</label>
+                        <input class="form-control" id="parola_actuala" name="parola_actuala" type="password"
+                            maxlength="128" autocomplete="current-password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium" for="parola_noua">Parola nouă</label>
+                        <input class="form-control" id="parola_noua" name="parola_noua" type="password"
+                            minlength="6" maxlength="128" pattern=".*[^\p{L}\p{N}\s].*" title="Minimum 6 caractere, cel puțin unul special (de exemplu ! @ # $ % . _ -)" autocomplete="new-password" aria-describedby="regula-parola" required>
+                        <div class="form-text" id="regula-parola">Minimum 6 caractere, cel puțin unul special (de exemplu ! @ # $ % . _ -).</div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-medium" for="confirmare">Confirmă parola nouă</label>
+                        <input class="form-control" id="confirmare" name="confirmare" type="password"
+                            minlength="6" maxlength="128" autocomplete="new-password" required>
+                    </div>
+                    <button class="btn-black-pill" type="submit"><i class="bi bi-key"></i> Salvează parola</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</div>
+<script>
+    // Avertizează înainte de trimitere dacă parolele nu coincid.
+    const noua = document.getElementById('parola_noua'), conf = document.getElementById('confirmare');
+    const verifica = () => conf.setCustomValidity(conf.value && conf.value !== noua.value ? 'Parolele nu coincid.' : '');
+    noua.addEventListener('input', verifica); conf.addEventListener('input', verifica);
+</script>
+</body>
+</html>

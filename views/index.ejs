@@ -1,21 +1,16 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-    <meta charset="UTF-8">
-    <title>Gestiune Echipament Fotbal</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
-    <%- include('partials/stiluri') %>
+    <title>Gestiune Echipament | SC Oțelul Galați</title>
+    <%- include('partials/head') %>
 </head>
 <body>
 
-<div class="app-layout">
+<div class="app-layout flex-column flex-md-row">
 
 
     <aside class="sidebar">
-        <div class="brand-title">
-            <i class="bi bi-database"></i> Gestiune Echipament
-        </div>
+        <%- include('partials/brand') %>
 
         <div class="nav-group-label">Tabele Principale</div>
         <div class="nav flex-column nav-pills" role="tablist">
@@ -70,31 +65,44 @@
                         <div class="col-md-4">
                             <div class="metric-card">
                                 <div class="metric-title"><i class="bi bi-table"></i> TABEL: jucatori</div>
-                                <div class="metric-value"><%= jucatori.length %></div>
+                                <div class="metric-value" data-numar="<%= jucatori.length %>"><%= jucatori.length %></div>
                                 <div class="metric-sub">Înregistrări în tabelul jucatori</div>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="metric-card">
                                 <div class="metric-title"><i class="bi bi-table"></i> TABEL: echipamente</div>
-                                <div class="metric-value"><%= echipamente.length %></div>
+                                <div class="metric-value" data-numar="<%= echipamente.length %>"><%= echipamente.length %></div>
                                 <div class="metric-sub">Înregistrări în tabelul echipamente</div>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="metric-card">
                                 <div class="metric-title"><i class="bi bi-table"></i> TABEL: alocari_echipament</div>
-                                <div class="metric-value"><%= alocari.length %></div>
+                                <div class="metric-value" data-numar="<%= alocari.length %>"><%= alocari.length %></div>
                                 <div class="metric-sub">Înregistrări în alocari_echipament</div>
                             </div>
                         </div>
                     </div>
 
+                    <% const pozitii = ['Portar', 'Fundas', 'Mijlocas', 'Atacant']; %>
+                    <div class="bara-filtre" data-filtre-pentru="tabel-jucatori">
+                        <label class="cautare mb-0">
+                            <i class="bi bi-search"></i>
+                            <input type="search" placeholder="Caută după nume sau număr..." data-cautare aria-label="Caută jucător">
+                        </label>
+                        <button type="button" class="chip activ" data-pozitie="">Toți <span class="numar"><%= jucatori.length %></span></button>
+                        <% for (const p of pozitii) { %>
+                            <button type="button" class="chip" data-pozitie="<%= p %>"><%= p === 'Fundas' ? 'Fundași' : p === 'Mijlocas' ? 'Mijlocași' : p === 'Atacant' ? 'Atacanți' : 'Portari' %>
+                                <span class="numar"><%= jucatori.filter(j => j.pozitie === p).length %></span></button>
+                        <% } %>
+                    </div>
+
                     <div class="table-box">
-                        <table class="table">
+                        <table class="table" id="tabel-jucatori">
                             <thead>
                                 <tr>
-                                    <th>id / numar_tricou</th>
+                                    <th>numar_tricou</th>
                                     <th>nume & prenume</th>
                                     <th>pozitie</th>
                                     <th>marime_tricou</th>
@@ -104,9 +112,9 @@
                             </thead>
                             <tbody>
                                 <% jucatori.forEach(j => { %>
-                                <tr>
-                                    <td class="code-id">ID:<%= j.id %> · #<%= j.numar_tricou %></td>
-                                    <td class="fw-semibold"><%= j.nume %> <%= j.prenume %></td>
+                                <tr data-pozitie="<%= j.pozitie %>" data-text="<%= (j.numar_tricou + ' ' + j.nume + ' ' + j.prenume).toLowerCase() %>">
+                                    <td><span class="nr-tricou"><%= j.numar_tricou %></span></td>
+                                    <td><div class="fw-semibold"><%= j.nume %> <%= j.prenume %></div><div class="code-id">ID: <%= j.id %></div></td>
                                     <td>
                                         <span class="status-pill <%= j.pozitie==='Portar' ? 'st-amber' : j.pozitie==='Fundas' ? 'st-blue' : j.pozitie==='Mijlocas' ? 'st-green' : 'st-red' %>">
                                             <span class="status-dot"></span> <%= j.pozitie %>
@@ -116,7 +124,7 @@
                                     <td class="text-muted"><%= j.marime_ghete %> EU</td>
                                     <% if (esteAdmin) { %><td class="text-end">
                                         <button class="btn-action" data-bs-toggle="modal" data-bs-target="#editJucator<%= j.id %>">Editează</button>
-                                        <form action="/jucatori/sterge/<%= j.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi jucătorul?');"><input type="hidden" name="_csrf" value="<%= csrf %>">
+                                        <form action="/jucatori/sterge/<%= j.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi jucătorul din lot? Contul lui de jucător și alocările se șterg, iar echipamentul nereturnat revine în magazie.');"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                             <button class="btn-action text-danger">Șterge</button>
                                         </form>
                                     </td><% } %>
@@ -170,8 +178,14 @@
                         <button class="btn-black-pill" data-bs-toggle="modal" data-bs-target="#addEchipament">+ Adaugă în echipamente</button>
                     </div>
 
+                    <div class="bara-filtre" data-filtre-pentru="tabel-echipamente">
+                        <label class="cautare mb-0">
+                            <i class="bi bi-search"></i>
+                            <input type="search" placeholder="Caută echipament, mărime, furnizor..." data-cautare aria-label="Caută echipament">
+                        </label>
+                    </div>
                     <div class="table-box">
-                        <table class="table">
+                        <table class="table" id="tabel-echipamente">
                             <thead>
                                 <tr>
                                     <th>id</th>
@@ -185,7 +199,7 @@
                             </thead>
                             <tbody>
                                 <% echipamente.forEach(e => { %>
-                                <tr>
+                                <tr data-text="<%= (e.denumire + ' ' + e.marime + ' ' + e.categorie_nume + ' ' + e.furnizor_nume).toLowerCase() %>">
                                     <td class="code-id">ID:<%= e.id %></td>
                                     <td class="fw-semibold"><%= e.denumire %></td>
                                     <td class="text-muted"><%= e.categorie_nume %> · <%= e.furnizor_nume %></td>
@@ -195,6 +209,8 @@
                                         <span class="status-pill <%= e.stoc_disponibil > 0 ? 'st-green' : 'st-red' %>">
                                             <span class="status-dot"></span> <%= e.stoc_disponibil %> / <%= e.stoc_total %> buc
                                         </span>
+                                        <% const procent = e.stoc_total ? Math.round(100 * e.stoc_disponibil / e.stoc_total) : 0; %>
+                                        <div class="bara-stoc <%= procent < 25 ? 'scazut' : '' %>" title="<%= procent %>% disponibil"><span style="width: <%= procent %>%"></span></div>
                                     </td>
                                     <td class="text-end">
                                         <button class="btn-action" data-bs-toggle="modal" data-bs-target="#editEchip<%= e.id %>">Editează</button>
@@ -236,8 +252,14 @@
                         <button class="btn-black-pill" data-bs-toggle="modal" data-bs-target="#addAlocare">+ Adaugă în alocari_echipament</button>
                     </div>
 
+                    <div class="bara-filtre" data-filtre-pentru="tabel-alocari">
+                        <label class="cautare mb-0">
+                            <i class="bi bi-search"></i>
+                            <input type="search" placeholder="Caută jucător sau echipament..." data-cautare aria-label="Caută alocare">
+                        </label>
+                    </div>
                     <div class="table-box">
-                        <table class="table">
+                        <table class="table" id="tabel-alocari">
                             <thead>
                                 <tr>
                                     <th>id</th>
@@ -245,25 +267,58 @@
                                     <th>echipament_id (Echipament)</th>
                                     <th>cantitate</th>
                                     <th>data_alocarii</th>
+                                    <th>stare</th>
                                     <th class="text-end">Acțiuni CRUD</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <% alocari.forEach(a => { %>
-                                <tr>
+                                <tr data-text="<%= (a.numar_tricou + ' ' + a.nume + ' ' + a.prenume + ' ' + a.denumire + ' ' + a.marime).toLowerCase() %>">
                                     <td class="code-id">ID:<%= a.id %></td>
-                                    <td class="fw-semibold">#<%= a.numar_tricou %> <%= a.nume %> <%= a.prenume %></td>
+                                    <td><span class="d-inline-flex align-items-center gap-2"><span class="nr-tricou" style="min-width:32px;height:32px;font-size:1.1rem"><%= a.numar_tricou %></span><span class="fw-semibold"><%= a.nume %> <%= a.prenume %></span></span></td>
                                     <td class="text-muted"><%= a.denumire %> (<%= a.marime %>)</td>
                                     <td><%= a.cantitate %> buc</td>
                                     <td><%= new Date(a.data_alocarii).toLocaleDateString('ro-RO') %></td>
+                                    <td>
+                                        <% if (!a.data_returnarii) { %>
+                                            <span class="status-pill st-blue"><span class="status-dot"></span> La jucător</span>
+                                        <% } else { %>
+                                            <% const stari = { Buna: ['Returnat · bună', 'st-green'], Uzata: ['Returnat · uzată', 'st-amber'], Deteriorata: ['Returnat · deteriorată', 'st-amber'], Pierduta: ['Pierdut', 'st-red'] }; %>
+                                            <% const [eticheta, clasa] = stari[a.stare_returnare] || ['Returnat', 'st-green']; %>
+                                            <span class="status-pill <%= clasa %>" title="Returnat la <%= new Date(a.data_returnarii).toLocaleDateString('ro-RO') %>"><span class="status-dot"></span> <%= eticheta %></span>
+                                        <% } %>
+                                    </td>
                                     <td class="text-end">
+                                        <% if (!a.data_returnarii) { %>
+                                        <button class="btn-action" data-bs-toggle="modal" data-bs-target="#returAlocare<%= a.id %>"><i class="bi bi-box-arrow-in-left"></i> Returnează</button>
                                         <button class="btn-action" data-bs-toggle="modal" data-bs-target="#editAlocare<%= a.id %>">Editează</button>
+                                        <% } %>
                                         <form action="/alocari/sterge/<%= a.id %>" method="POST" class="d-inline" onsubmit="return confirm('Ștergi alocarea?');"><input type="hidden" name="_csrf" value="<%= csrf %>">
                                             <button class="btn-action text-danger">Șterge</button>
                                         </form>
                                     </td>
                                 </tr>
 
+                                <% if (!a.data_returnarii) { %>
+                                <div class="modal fade" id="returAlocare<%= a.id %>" tabindex="-1">
+                                    <div class="modal-dialog">
+                                        <form action="/alocari/returneaza/<%= a.id %>" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
+                                            <div class="modal-header"><h6 class="modal-title fw-bold">Returnare echipament</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                                            <div class="modal-body">
+                                                <p class="small mb-3"><strong>#<%= a.numar_tricou %> <%= a.nume %> <%= a.prenume %></strong> returnează <strong><%= a.cantitate %> × <%= a.denumire %> (<%= a.marime %>)</strong>.</p>
+                                                <label class="form-label small" for="stare<%= a.id %>">Starea echipamentului</label>
+                                                <select name="stare_returnare" id="stare<%= a.id %>" class="form-select" required>
+                                                    <option value="Buna">Bună</option>
+                                                    <option value="Uzata">Uzată</option>
+                                                    <option value="Deteriorata">Deteriorată</option>
+                                                    <option value="Pierduta">Pierdută (nu mai revine în stoc)</option>
+                                                </select>
+                                                <div class="form-text">Data returnării se completează automat cu ziua de azi.</div>
+                                            </div>
+                                            <div class="modal-footer"><button type="submit" class="btn-black-pill">Confirmă returnarea</button></div>
+                                        </form>
+                                    </div>
+                                </div>
                                 <div class="modal fade" id="editAlocare<%= a.id %>" tabindex="-1">
                                     <div class="modal-dialog">
                                         <form action="/alocari/editeaza/<%= a.id %>" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
@@ -294,6 +349,7 @@
                                         </form>
                                     </div>
                                 </div>
+                                <% } %>
                                 <% }) %>
                             </tbody>
                         </table>
@@ -452,5 +508,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<%- include('partials/interactiv') %>
 </body>
 </html>
