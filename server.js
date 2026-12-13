@@ -311,6 +311,18 @@ app.post('/furnizori/adauga', async (req, res) => {
     }
 });
 
+app.post('/furnizori/editeaza/:id', async (req, res) => {
+    const { nume_firma, telefon, email } = req.body;
+    try {
+        await pool.query('UPDATE furnizori SET nume_firma = $1, telefon = $2, email = $3 WHERE id = $4',
+            [nume_firma, telefon, email, req.params.id]);
+        res.redirect('/');
+    } catch (err) {
+        res.redirect('/?eroare=' + encodeURIComponent(err.code === '23505'
+            ? 'Există deja un furnizor cu acest nume sau email.' : 'Furnizorul nu a putut fi modificat.'));
+    }
+});
+
 app.post('/furnizori/sterge/:id', async (req, res) => {
     try {
         await pool.query('DELETE FROM furnizori WHERE id = $1', [req.params.id]);
@@ -327,6 +339,17 @@ app.post('/categorii/adauga', async (req, res) => {
         res.redirect('/');
     } catch (err) {
         res.redirect('/?eroare=' + encodeURIComponent('Eroare categorie: ' + err.message));
+    }
+});
+
+app.post('/categorii/editeaza/:id', async (req, res) => {
+    const { nume, tip } = req.body;
+    try {
+        await pool.query('UPDATE categorii_echipament SET nume = $1, tip = $2 WHERE id = $3', [nume, tip, req.params.id]);
+        res.redirect('/');
+    } catch (err) {
+        res.redirect('/?eroare=' + encodeURIComponent(err.code === '23505'
+            ? 'Există deja o categorie cu acest nume.' : 'Categoria nu a putut fi modificată.'));
     }
 });
 

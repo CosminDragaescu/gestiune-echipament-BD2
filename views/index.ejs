@@ -381,7 +381,7 @@
                                         <% furnizori.forEach(f => { %>
                                         <tr>
                                             <td class="fw-semibold"><%= f.nume_firma %></td><td><%= f.telefon %></td><td class="text-muted"><%= f.email %></td>
-                                            <td class="text-end"><form action="/furnizori/sterge/<%= f.id %>" method="POST" class="d-inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-action text-danger">Șterge</button></form></td>
+                                            <td class="text-end"><button class="btn-action" data-bs-toggle="modal" data-bs-target="#editFurnizor<%= f.id %>">Editează</button><form action="/furnizori/sterge/<%= f.id %>" method="POST" class="d-inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-action text-danger">Șterge</button></form></td>
                                         </tr>
                                         <% }) %>
                                     </tbody>
@@ -407,7 +407,7 @@
                                         <% categorii.forEach(c => { %>
                                         <tr>
                                             <td class="fw-semibold"><%= c.nume %></td><td><span class="status-pill st-blue"><span class="status-dot"></span><%= c.tip %></span></td>
-                                            <td class="text-end"><form action="/categorii/sterge/<%= c.id %>" method="POST" class="d-inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-action text-danger">Șterge</button></form></td>
+                                            <td class="text-end"><button class="btn-action" data-bs-toggle="modal" data-bs-target="#editCategorie<%= c.id %>">Editează</button><form action="/categorii/sterge/<%= c.id %>" method="POST" class="d-inline"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn-action text-danger">Șterge</button></form></td>
                                         </tr>
                                         <% }) %>
                                     </tbody>
@@ -422,6 +422,43 @@
         </div>
     </main>
 </div>
+
+<!-- UPDATE furnizori & categorii_echipament -->
+<% if (esteAdmin) { %>
+<% furnizori.forEach(f => { %>
+<div class="modal fade" id="editFurnizor<%= f.id %>" tabindex="-1">
+    <div class="modal-dialog">
+        <form action="/furnizori/editeaza/<%= f.id %>" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="modal-header"><h6 class="modal-title fw-bold">UPDATE furnizori (ID: <%= f.id %>)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-3">
+                <div class="col-12"><label class="form-label small">nume_firma</label><input type="text" name="nume_firma" class="form-control" value="<%= f.nume_firma %>" maxlength="100" required></div>
+                <div class="col-5"><label class="form-label small">telefon</label><input type="text" name="telefon" class="form-control" value="<%= f.telefon %>" maxlength="20" required></div>
+                <div class="col-7"><label class="form-label small">email</label><input type="email" name="email" class="form-control" value="<%= f.email %>" maxlength="100" required></div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn-black-pill">Salvează</button></div>
+        </form>
+    </div>
+</div>
+<% }) %>
+<% categorii.forEach(c => { %>
+<div class="modal fade" id="editCategorie<%= c.id %>" tabindex="-1">
+    <div class="modal-dialog">
+        <form action="/categorii/editeaza/<%= c.id %>" method="POST" class="modal-content"><input type="hidden" name="_csrf" value="<%= csrf %>">
+            <div class="modal-header"><h6 class="modal-title fw-bold">UPDATE categorii_echipament (ID: <%= c.id %>)</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body row g-3">
+                <div class="col-7"><label class="form-label small">nume</label><input type="text" name="nume" class="form-control" value="<%= c.nume %>" maxlength="80" required></div>
+                <div class="col-5"><label class="form-label small">tip</label>
+                    <select name="tip" class="form-select">
+                        <% ['Meci', 'Antrenament', 'Prezentare', 'Accesorii'].forEach(t => { %><option value="<%= t %>" <%= c.tip === t ? 'selected' : '' %>><%= t %></option><% }) %>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn-black-pill">Salvează</button></div>
+        </form>
+    </div>
+</div>
+<% }) %>
+<% } %>
 
 <!-- CREATE -->
 <% if (esteAdmin) { %>
